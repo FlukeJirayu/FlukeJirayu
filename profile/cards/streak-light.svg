@@ -36,7 +36,6 @@ text{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;}
 .cw25{animation-delay:1.13s;}
 .cw26{animation-delay:1.17s;}
 .ls0{animation-delay:1.60s;}
-.ls1{animation-delay:2.50s;}
 
 .cp0{fill:#E2ECF7;}.cp1{fill:#CFE2FF;}.cp2{fill:#9EC5FE;}.cp3{fill:#60A5FA;}.cp4{fill:#3B82F6;}.cp5{fill:#1D4ED8;}.cp6{fill:#132B6B;}
 .cyClouds{animation:cyScroll 22s linear infinite;}
