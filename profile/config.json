@@ -1,0 +1,77 @@
+{
+  "username": "FlukeJirayu",
+  "headerName": "FALUKKK",
+  "role": "Full-Stack & AI Developer at NECTEC",
+  "location": "Pathum Thani, Thailand",
+  "website": "pathumma.in.th",
+  "websiteUrl": "https://pathumma.in.th",
+  "avatar": "profile/avatar.jpg",
+  "avatarCrop": {
+    "zoom": 1.12,
+    "offsetX": 0,
+    "offsetY": -0.02
+  },
+  "about": [
+    {
+      "message": "building AI & full-stack systems at NECTEC — pathumma.in.th",
+      "date": "today"
+    },
+    {
+      "message": "developing Pathumma AI workflows & intelligent document tools",
+      "date": "this week"
+    },
+    {
+      "message": "shipping production web apps with TypeScript, React & Python",
+      "date": "last month"
+    },
+    {
+      "message": "init: Full-Stack & AI Developer at NECTEC",
+      "date": "2025"
+    }
+  ],
+  "stack": [
+    { "name": "TypeScript", "icon": "siTypescript" },
+    { "name": "JavaScript", "icon": "siJavascript" },
+    { "name": "React", "icon": "siReact" },
+    { "name": "Next.js", "icon": "siNextdotjs" },
+    { "name": "Node.js", "icon": "siNodedotjs" },
+    { "name": "Tailwind", "icon": "siTailwindcss" },
+    { "name": "Vite", "icon": "siVite" },
+    { "name": "PostgreSQL", "icon": "siPostgresql" },
+    { "name": "Python", "icon": "siPython" },
+    { "name": "PyTorch", "icon": "siPytorch" },
+    { "name": "FastAPI", "icon": "siFastapi" },
+    { "name": "Hugging Face", "icon": "siHuggingface" },
+    { "name": "LangChain", "icon": "siLangchain" },
+    { "name": "Docker", "icon": "siDocker" },
+    { "name": "Linux", "icon": "siLinux" },
+    { "name": "Git", "icon": "siGit" }
+  ],
+  "projects": [],
+  "links": [],
+  "theme": {
+    "name": "blue",
+    "light": {
+      "card": "#F3F7FC",
+      "surface": "#E8F0FA",
+      "border": "#D0DFEF",
+      "text": "#0B172A",
+      "secondary": "#546881",
+      "accent": "#1D63ED",
+      "accentSoft": "#DBEAFE",
+      "squares": ["#E2ECF7", "#B6D4FE", "#6EA8FE", "#2563EB", "#1E3A8A"],
+      "portrait": ["#E2ECF7", "#CFE2FF", "#9EC5FE", "#60A5FA", "#3B82F6", "#1D4ED8", "#132B6B"]
+    },
+    "dark": {
+      "card": "#090F1A",
+      "surface": "#101B2E",
+      "border": "#1B2A45",
+      "text": "#F0F6FF",
+      "secondary": "#859BB8",
+      "accent": "#3B82F6",
+      "accentSoft": "#132547",
+      "squares": ["#111D33", "#153063", "#1D4ED8", "#3B82F6", "#7CC4FF"],
+      "portrait": ["#111D33", "#122447", "#183770", "#1E50B8", "#3B82F6", "#60A5FA", "#93D5FF"]
+    }
+  }
+}
