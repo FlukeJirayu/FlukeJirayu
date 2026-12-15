@@ -1643,6 +1643,419 @@ ${legendItems}
   });
 }
 
+// Helper: Animated 56x33 Coastal Cycling by the Sea Mosaic Panel (348x206) for Streak Card
+function buildCoastalCyclePanel(palette, mode, panelX, panelY, panelW, panelH) {
+  const isDark = mode === 'dark';
+  const cols = 56;
+  const rows = 33;
+  const pitch = 6;
+  const sq = 4.8;
+  const x0 = panelX + 6;
+  const y0 = panelY + 4;
+  const sceneW = cols * pitch; // 336
+  const sceneH = rows * pitch; // 198
+
+  const grid = Array.from({ length: rows }, () => new Array(cols).fill(0));
+  const seaShimmerCells = [];
+  const sunCol = 41;
+  const sunRow = 12.6;
+  const seaTopRow = 16;
+  const wallTopRow = 23;
+  const roadTopRow = 25;
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      let val = 0;
+
+      // 1. Coastal sky horizon glow (rows 10..15)
+      if (r >= 10 && r < seaTopRow) {
+        const horiz = (r - 9) / 7;
+        const sunGlow = Math.max(0, 1 - Math.abs(c - sunCol) / 28);
+        if (horiz * (0.4 + 0.6 * sunGlow) > 0.45) val = 1;
+      }
+
+      // Low coastal sun / horizon moon + soft radial halo (right-center over sea)
+      const sunDist = Math.hypot(c - sunCol, r - sunRow);
+      if (r < seaTopRow) {
+        if (sunDist < 7.8) {
+          if (sunDist < 4.9) val = Math.max(val, 2);
+          else if (seededRand(r * 23 + c * 17) > 0.25) val = Math.max(val, 1);
+        }
+        if (sunDist <= 3.3) {
+          val = 'sun';
+        }
+      }
+
+      // Distant coastal headland + tiny lighthouse silhouette (far-left horizon)
+      const capeTop = 15.8 - 2.3 * Math.exp(-(((c - 7.5) / 5.5) ** 2));
+      if (r >= capeTop && r < seaTopRow && c <= 16) {
+        val = isDark ? 2 : 3;
+      }
+      if (c === 8 && r >= 11 && r <= 13) val = isDark ? 3 : 5;
+      if (c === 8 && r === 10) val = 'beacon';
+
+      // 2. Shimmering Ocean (rows 16..22)
+      if (r >= seaTopRow && r < wallTopRow) {
+        const depth = (r - seaTopRow) / (wallTopRow - seaTopRow);
+        const trackHalfW = 2.6 + depth * 5.4;
+        const dxSun = Math.abs(c - sunCol);
+        const wave = seededRand(r * 43 + c * 29 + 3);
+        if (dxSun <= trackHalfW) {
+          const core = 1 - dxSun / trackHalfW;
+          if (core > 0.52 && (r + c) % 2 === 0) {
+            val = isDark ? 5 : 4;
+            seaShimmerCells.push([r, c]);
+          } else if (core > 0.22 && wave > 0.3) {
+            val = 3;
+            seaShimmerCells.push([r, c]);
+          } else {
+            val = 2;
+          }
+        } else {
+          val = wave > 0.72 ? 2 : 1;
+        }
+        // Subtle foam crest along seawall base (row 22)
+        if (r === wallTopRow - 1 && (c % 4 === 0 || wave > 0.65)) {
+          val = isDark ? 4 : 3;
+        }
+      }
+
+      // 3. Seaside Promenade Seawall & Curb (rows 23..24)
+      if (r === wallTopRow) {
+        val = isDark ? 3 : 4;
+      } else if (r === wallTopRow + 1) {
+        val = isDark ? 2 : 3;
+      }
+
+      // 4. Coastal Cycling Road (rows 25..32)
+      if (r >= roadTopRow) {
+        const tex = seededRand(r * 59 + c * 31 + 7);
+        val = isDark ? (tex > 0.82 ? 2 : 1) : tex > 0.8 ? 2 : 1;
+        // Subtle curb edge at bottom foreground
+        if (r === rows - 1) val = isDark ? 2 : 3;
+      }
+
+      grid[r][c] = val;
+    }
+  }
+
+  // Render static 56x33 base mosaic cells using <use href="#sc"/>
+  const baseUses = [];
+  const sunColHex = isDark ? '#E0F2FE' : '#FFFFFF';
+  const beaconHex = isDark ? '#BAE6FD' : '#2563EB';
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v = grid[r][c];
+      const x = x0 + c * pitch;
+      const y = y0 + r * pitch;
+      if (v === 'sun') {
+        baseUses.push(
+          `<use href="#sc" x="${x}" y="${y}" fill="${sunColHex}"${isDark ? '' : ` stroke="${palette.squares[2]}" stroke-width="0.5"`}/>`
+        );
+      } else if (v === 'beacon') {
+        baseUses.push(`<use href="#sc" x="${x}" y="${y}" fill="${beaconHex}" class="cyBeacon"/>`);
+      } else {
+        baseUses.push(`<use href="#sc" x="${x}" y="${y}" class="cp${v}"/>`);
+      }
+    }
+  }
+
+  // Tiny twinkling sky stars (upper-left away from horizon sun)
+  const stars = [
+    [2, 5],
+    [1, 16],
+    [4, 24],
+    [2, 33],
+    [6, 12],
+    [5, 49],
+    [2, 52],
+  ]
+    .map(([r, c], idx) => {
+      const sx = x0 + c * pitch + 1.1;
+      const sy = y0 + r * pitch + 1.1;
+      return `<rect class="cyStar cs${idx % 3}" x="${sx}" y="${sy}" width="2.6" height="2.6" rx="0.8" fill="${isDark ? '#BAE6FD' : '#3B82F6'}"/>`;
+    })
+    .join('');
+
+  // Shimmering sea reflection pulse squares
+  const shimmerUses = seaShimmerCells
+    .filter((_, idx) => idx % 2 === 0)
+    .map(([r, c], idx) => {
+      const x = x0 + c * pitch;
+      const y = y0 + r * pitch;
+      return `<use href="#sc" x="${x}" y="${y}" class="cySea ck${idx % 3}" fill="${isDark ? '#E0F2FE' : '#FFFFFF'}"/>`;
+    })
+    .join('');
+
+  // Seamless scrolling clouds (2 tiles spaced sceneW apart)
+  function buildCloud(cx, cy) {
+    const offsets = [
+      [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0],
+      [1, -1], [2, -1], [3, -1], [4, -1],
+      [2, -2], [3, -2],
+    ];
+    return offsets
+      .map(
+        ([dc, dr]) =>
+          `<rect x="${cx + dc * pitch}" y="${cy + dr * pitch}" width="${sq}" height="${sq}" rx="1.1" fill="${palette.portrait[isDark ? 2 : 1]}" opacity="0.82"/>`
+      )
+      .join('');
+  }
+  const cloudsTile =
+    buildCloud(x0 + 48, y0 + 26) +
+    buildCloud(x0 + 178, y0 + 18) +
+    buildCloud(x0 + 286, y0 + 34);
+  const cloudsLayer = `<g class="cyClouds">${cloudsTile}<g transform="translate(${sceneW},0)">${cloudsTile}</g></g>`;
+
+  // Gliding pixel seagulls (3 delicate V-birds)
+  function buildGull(gx, gy, cls) {
+    const col = isDark ? '#BAE6FD' : palette.portrait[5];
+    return `<g class="cyGull ${cls}">
+      <rect x="${gx}" y="${gy}" width="3.2" height="2.4" rx="0.7" fill="${col}"/>
+      <rect x="${gx + 3.4}" y="${gy + 2.0}" width="3.0" height="2.4" rx="0.7" fill="${col}"/>
+      <rect x="${gx + 6.6}" y="${gy}" width="3.2" height="2.4" rx="0.7" fill="${col}"/>
+    </g>`;
+  }
+  const gulls =
+    buildGull(x0 + 128, y0 + 42, 'cg0') +
+    buildGull(x0 + 150, y0 + 50, 'cg1') +
+    buildGull(x0 + 268, y0 + 30, 'cg2');
+
+  // Scrolling ocean wave crests (seamless right-to-left)
+  const waveCrests = [
+    [17, 10], [18, 28], [19, 46], [20, 16], [21, 35], [18, 52], [21, 5],
+  ]
+    .map(([r, c]) => {
+      const wx = x0 + c * pitch;
+      const wy = y0 + r * pitch + 1.5;
+      const col = isDark ? '#60A5FA' : '#93C5FD';
+      return `<rect x="${wx}" y="${wy}" width="10" height="2.2" rx="1" fill="${col}" opacity="0.65"/>`;
+    })
+    .join('');
+  const wavesLayer = `<g class="cyWaves">${waveCrests}<g transform="translate(${sceneW},0)">${waveCrests}</g></g>`;
+
+  // Seamless scrolling coastal palm trees along the promenade (behind cyclist!)
+  function buildPalm(px, baseY) {
+    const trunkCol = isDark ? palette.portrait[3] : palette.portrait[6];
+    const frondCol = isDark ? palette.portrait[4] : palette.portrait[5];
+    const parts = [];
+    // Curved pixel trunk rising 13 steps up-left
+    const trunkPts = [
+      [0, 0], [0, -1], [-0.4, -2], [-0.7, -3], [-1.0, -4], [-1.2, -5],
+      [-1.3, -6], [-1.2, -7], [-1.0, -8], [-0.6, -9], [-0.2, -10], [0.2, -11],
+    ];
+    for (const [dc, dr] of trunkPts) {
+      parts.push(
+        `<rect x="${(px + dc * pitch).toFixed(1)}" y="${(baseY + dr * pitch).toFixed(1)}" width="4.6" height="4.8" rx="1" fill="${trunkCol}"/>`
+      );
+    }
+    const topX = px + 0.2 * pitch;
+    const topY = baseY - 11.4 * pitch;
+    // Arching pixel palm fronds
+    const fronds = [
+      [-1, -1], [-2, -1.2], [-3, -0.7], [-4, 0.2],
+      [1, -1], [2, -1.2], [3, -0.7], [4, 0.2],
+      [-1, -2], [-2, -2.6], [-3, -2.5],
+      [1, -2], [2, -2.6], [3, -2.5],
+      [0, -2], [0.2, -3], [-0.6, 0.2], [1.4, 0.3],
+    ];
+    for (const [dc, dr] of fronds) {
+      parts.push(
+        `<rect x="${(topX + dc * pitch).toFixed(1)}" y="${(topY + dr * pitch).toFixed(1)}" width="4.6" height="4.2" rx="1" fill="${frondCol}"/>`
+      );
+    }
+    return parts.join('');
+  }
+  const palmBaseY = y0 + (wallTopRow - 0.2) * pitch;
+  const palmsTile = buildPalm(x0 + 76, palmBaseY) + buildPalm(x0 + 252, palmBaseY);
+  const palmsLayer = `<g class="cyPalms">${palmsTile}<g transform="translate(${sceneW},0)">${palmsTile}</g></g>`;
+
+  // Seamless scrolling seaside guardrail (rows 21.5..23)
+  const railTileParts = [];
+  const railColor = isDark ? palette.portrait[4] : palette.portrait[5];
+  const railY = y0 + 22 * pitch;
+  railTileParts.push(
+    `<rect x="${x0}" y="${railY}" width="${sceneW}" height="2.4" rx="1" fill="${railColor}" opacity="0.8"/>`
+  );
+  for (let px = 0; px < sceneW; px += 28) {
+    railTileParts.push(
+      `<rect x="${x0 + px}" y="${railY}" width="3.2" height="10" rx="0.9" fill="${railColor}" opacity="0.85"/>`
+    );
+  }
+  const railTile = railTileParts.join('');
+  const railLayer = `<g class="cyRail">${railTile}<g transform="translate(${sceneW},0)">${railTile}</g></g>`;
+
+  // Seamless scrolling dashed road centerline (row 29)
+  const dashY = y0 + 29 * pitch + 1.2;
+  const dashCol = isDark ? palette.portrait[4] : palette.portrait[4];
+  const dashParts = [];
+  for (let dx = 0; dx < sceneW; dx += 32) {
+    dashParts.push(
+      `<rect x="${x0 + dx}" y="${dashY}" width="16" height="2.8" rx="1.1" fill="${dashCol}" opacity="0.72"/>`
+    );
+  }
+  const dashTile = dashParts.join('');
+  const dashLayer = `<g class="cyRoad">${dashTile}<g transform="translate(${sceneW},0)">${dashTile}</g></g>`;
+
+  // =========================================================================
+  // HERO CYCLIST ON BICYCLE (cruising left -> right along the seaside road!)
+  // =========================================================================
+  const rearWX = x0 + 114;
+  const frontWX = x0 + 164;
+  const wheelY = y0 + 164; // Sitting neatly on road around row 27..29
+  const tireCol = isDark ? '#93D5FF' : '#132B6B';
+  const spokeCol = isDark ? '#60A5FA' : '#2563EB';
+  const frameCol = isDark ? '#E0F2FE' : '#1D4ED8';
+  const riderCol = isDark ? '#BAE6FD' : '#0B172A';
+  const scarfCol = isDark ? '#38BDF8' : '#2563EB';
+
+  function buildWheel(cx, cy, cls) {
+    // Crisp 12-pixel circular tire rim (radius ~13.5px)
+    const rimPts = [];
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const rx = +(cx + Math.cos(a) * 13.5 - 1.9).toFixed(1);
+      const ry = +(cy + Math.sin(a) * 13.5 - 1.9).toFixed(1);
+      rimPts.push(`<rect x="${rx}" y="${ry}" width="3.8" height="3.8" rx="1.1" fill="${tireCol}"/>`);
+    }
+    // Rotating spokes + hub
+    return `<g>
+      ${rimPts.join('')}
+      <g class="cyWheel ${cls}" style="transform-origin:${cx}px ${cy}px;">
+        <rect x="${cx - 1.1}" y="${cy - 11}" width="2.2" height="22" rx="0.9" fill="${spokeCol}" opacity="0.8"/>
+        <rect x="${cx - 11}" y="${cy - 1.1}" width="22" height="2.2" rx="0.9" fill="${spokeCol}" opacity="0.8"/>
+        <rect x="${cx - 2.2}" y="${cy - 2.2}" width="4.4" height="4.4" rx="1.3" fill="${frameCol}"/>
+      </g>
+    </g>`;
+  }
+
+  // Pixel dots along a line helper for crisp mosaic bicycle frame & rider
+  function pixelLine(x1, y1, x2, y2, stepsCount, size, color) {
+    const out = [];
+    for (let i = 0; i <= stepsCount; i++) {
+      const t = i / stepsCount;
+      const px = +(x1 + (x2 - x1) * t - size / 2).toFixed(1);
+      const py = +(y1 + (y2 - y1) * t - size / 2).toFixed(1);
+      out.push(`<rect x="${px}" y="${py}" width="${size}" height="${size}" rx="1" fill="${color}"/>`);
+    }
+    return out.join('');
+  }
+
+  const bbX = rearWX + 23; // Bottom bracket / pedals
+  const bbY = wheelY + 1;
+  const seatPostX = rearWX + 16;
+  const seatPostY = wheelY - 24;
+  const headTubeX = frontWX - 8;
+  const headTubeY = wheelY - 25;
+  const handleX = frontWX - 4;
+  const handleY = wheelY - 31;
+
+  // Frame tubes
+  const frameSvg =
+    pixelLine(rearWX, wheelY, bbX, bbY, 5, 3.2, frameCol) + // chainstay
+    pixelLine(rearWX, wheelY, seatPostX + 2, seatPostY + 5, 6, 3.2, frameCol) + // seatstay
+    pixelLine(bbX, bbY, seatPostX, seatPostY, 6, 3.4, frameCol) + // seat tube
+    pixelLine(bbX, bbY, headTubeX, headTubeY + 3, 7, 3.4, frameCol) + // down tube
+    pixelLine(seatPostX + 2, seatPostY + 5, headTubeX, headTubeY + 3, 6, 3.2, frameCol) + // top tube
+    pixelLine(frontWX, wheelY, handleX - 3, handleY + 2, 7, 3.4, frameCol) + // fork
+    // Saddle
+    `<rect x="${seatPostX - 6}" y="${seatPostY - 3}" width="11" height="3.6" rx="1.2" fill="${riderCol}"/>` +
+    // Handlebars + tiny glowing bike headlight
+    `<rect x="${handleX - 4}" y="${handleY}" width="9" height="3.4" rx="1.1" fill="${frameCol}"/>` +
+    `<rect x="${handleX + 4}" y="${handleY + 3}" width="4.2" height="3.6" rx="1.1" fill="${isDark ? '#E0F2FE' : '#2563EB'}"/>`;
+
+  // Rider silhouette (relaxed coastal cruising posture, leaning slightly forward to handlebars)
+  const hipX = seatPostX - 1;
+  const hipY = seatPostY - 5;
+  const shoulderX = seatPostX + 12;
+  const shoulderY = seatPostY - 21;
+  const headX = shoulderX + 4;
+  const headY = shoulderY - 9;
+
+  const riderSvg =
+    // Torso
+    pixelLine(hipX, hipY, shoulderX, shoulderY, 5, 5.4, riderCol) +
+    // Arm reaching to handlebars
+    pixelLine(shoulderX + 1, shoulderY + 2, handleX, handleY + 1, 5, 3.8, riderCol) +
+    // Head + breezy hair pixels
+    `<rect x="${headX - 4}" y="${headY - 4}" width="8.5" height="8.5" rx="2.6" fill="${riderCol}"/>` +
+    `<rect x="${headX - 7.5}" y="${headY - 3.5}" width="4.5" height="4" rx="1.2" fill="${riderCol}"/>` +
+    // Fluttering scarf trailing behind neck in the sea breeze!
+    `<g class="cyScarf" style="transform-origin:${shoulderX - 1}px ${shoulderY - 1}px;">
+      <rect x="${shoulderX - 7}" y="${shoulderY - 2}" width="6.5" height="3.6" rx="1.1" fill="${scarfCol}"/>
+      <rect x="${shoulderX - 13.5}" y="${shoulderY - 3.2}" width="6" height="3.4" rx="1.1" fill="${scarfCol}" opacity="0.9"/>
+      <rect x="${shoulderX - 19.5}" y="${shoulderY - 1.8}" width="5.5" height="3.0" rx="1" fill="${scarfCol}" opacity="0.72"/>
+    </g>` +
+    // Pedaling legs (back leg + front leg bobbing alternately)
+    `<g class="cyLegB">${pixelLine(hipX + 1, hipY + 2, bbX + 4, bbY - 4, 5, 4.0, spokeCol)}</g>` +
+    `<g class="cyLegA">${pixelLine(hipX + 1, hipY + 2, bbX - 1, bbY + 3, 5, 4.2, riderCol)}</g>`;
+
+  // Bike ground shadow on road
+  const bikeShadow = `<rect x="${rearWX - 12}" y="${wheelY + 13}" width="74" height="4.2" rx="2" fill="${isDark ? '#050911' : palette.portrait[4]}" opacity="0.45"/>`;
+
+  const portraitCss = palette.portrait.map((col, idx) => `.cp${idx}{fill:${col};}`).join('');
+
+  const css = `
+${portraitCss}
+.cyClouds{animation:cyScroll ${22}s linear infinite;}
+.cyPalms{animation:cyScroll ${8.5}s linear infinite;}
+.cyWaves{animation:cyScroll ${6.5}s linear infinite;}
+.cyRail{animation:cyScroll ${3.0}s linear infinite;}
+.cyRoad{animation:cyScroll ${1.6}s linear infinite;}
+.cyWheel{animation:cySpin 0.72s linear infinite;}
+.cyBike{animation:cyBounce 0.72s ease-in-out infinite;}
+.cyScarf{animation:cyFlutter 1.1s ease-in-out infinite;}
+.cyLegA{animation:cyPedalA 0.72s ease-in-out infinite;}
+.cyLegB{animation:cyPedalB 0.72s ease-in-out infinite;}
+.cySea{opacity:0;animation:cyShimmer 3.0s ease-in-out infinite;}
+.ck0{animation-delay:0s;}.ck1{animation-delay:-1s;}.ck2{animation-delay:-2s;}
+.cyStar{animation:cyShimmer 3.4s ease-in-out infinite;}
+.cs0{animation-delay:0s;}.cs1{animation-delay:-1.2s;}.cs2{animation-delay:-2.3s;}
+.cyBeacon{animation:cyShimmer 2.8s ease-in-out infinite;}
+.cyGull{animation:cyGlide 9s ease-in-out infinite;}
+.cg0{animation-delay:0s;}.cg1{animation-delay:-2.5s;}.cg2{animation-delay:-5.5s;}
+@keyframes cyScroll{0%{transform:translateX(0px);}100%{transform:translateX(-${sceneW}px);}}
+@keyframes cySpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+@keyframes cyBounce{0%,100%{transform:translateY(0px);}50%{transform:translateY(-1.6px);}}
+@keyframes cyFlutter{0%,100%{transform:rotate(-5deg) translateY(0px);}50%{transform:rotate(6deg) translateY(-1.5px);}}
+@keyframes cyPedalA{0%,100%{transform:translate(0px,0px);}50%{transform:translate(2.5px,-4.5px);}}
+@keyframes cyPedalB{0%,100%{transform:translate(2.5px,-4.5px);}50%{transform:translate(0px,0px);}}
+@keyframes cyShimmer{0%,100%{opacity:.2;}50%{opacity:.95;}}
+@keyframes cyGlide{0%,100%{transform:translate(0px,0px);}50%{transform:translate(-18px,-5px);}}
+`;
+
+  const defs = `
+<defs>
+  <rect id="sc" width="${sq}" height="${sq}" rx="1.1"/>
+  <clipPath id="cycleClip">
+    <rect x="${x0 - 2}" y="${y0 - 2}" width="${sceneW + 2.8}" height="${sceneH + 2.8}" rx="8"/>
+  </clipPath>
+</defs>`;
+
+  const svg = `
+<rect x="${panelX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="10" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
+<g clip-path="url(#cycleClip)">
+  <g>${baseUses.join('')}</g>
+  <g>${stars}</g>
+  ${cloudsLayer}
+  <g>${shimmerUses}</g>
+  ${wavesLayer}
+  <g>${gulls}</g>
+  ${palmsLayer}
+  ${railLayer}
+  ${dashLayer}
+  ${bikeShadow}
+  <g class="cyBike">
+    ${buildWheel(rearWX, wheelY, 'w1')}
+    ${buildWheel(frontWX, wheelY, 'w2')}
+    ${frameSvg}
+    ${riderSvg}
+  </g>
+</g>`;
+
+  return { defs, css, svg };
+}
+
 // 6. STREAK CARD (1280x310)
 async function renderStreakCard(config, data, mode, fonts) {
   const width = 1280;
@@ -1650,18 +2063,11 @@ async function renderStreakCard(config, data, mode, fonts) {
   const palette = config.theme[mode];
   const cal = data.calendar;
   const weeks = cal.weeks ?? [];
-  const { current, longest } = cal.streaks;
-
-  const totalRange = formatDateRange(cal.startDate, cal.endDate);
-  const currentRange =
-    current.count > 0 ? formatDateRange(current.start, current.end) : 'No active streak';
-  const longestRange =
-    longest.count > 0 ? formatDateRange(longest.start, longest.end) : 'No streak recorded';
+  const { longest } = cal.streaks;
 
   const textUsed =
-    `streak 52 weeks · contribution graph Sample data Total Contributions Current Streak Longest Streak Mon Wed Fri Less More days day ` +
-    MONTHS.join('') +
-    `${formatNumber(cal.totalContributions)}${current.count}${longest.count}${totalRange}${currentRange}${longestRange}`;
+    `streak 52 weeks · seaside ride Sample data Mon Wed Fri Less More ` +
+    MONTHS.join('');
   const fontCss = await createFontCss(textUsed, fonts.f400, fonts.f700);
 
   // Build longest streak ordered index map for day-by-day lighting
@@ -1748,50 +2154,15 @@ async function renderStreakCard(config, data, mode, fonts) {
     )
     .join('');
 
-  // Right stats panel
-  const panelX = 900;
-  const panelW = 348;
-  const statRows = [
-    {
-      title: 'Total Contributions',
-      value: formatNumber(cal.totalContributions),
-      sub: totalRange,
-      highlight: false,
-    },
-    {
-      title: 'Current Streak',
-      value: `${current.count} ${current.count === 1 ? 'day' : 'days'}`,
-      sub: currentRange,
-      highlight: false,
-    },
-    {
-      title: 'Longest Streak',
-      value: `${longest.count} ${longest.count === 1 ? 'day' : 'days'}`,
-      sub: longestRange,
-      highlight: true,
-    },
-  ];
-
-  const statsPanel = statRows
-    .map((sr, idx) => {
-      const ry = 76 + idx * 72;
-      return `
-  <g class="st s${idx}">
-    <rect x="${panelX}" y="${ry}" width="${panelW}" height="62" rx="10" fill="${sr.highlight ? palette.accentSoft : palette.surface}" stroke="${sr.highlight ? palette.accent : palette.border}" stroke-width="${sr.highlight ? 1.4 : 1}"/>
-    <text x="${panelX + 16}" y="${ry + 24}" fill="${palette.secondary}" font-size="11.5" font-weight="700">${escXml(sr.title)}</text>
-    <text x="${panelX + 16}" y="${ry + 47}" fill="${palette.secondary}" font-size="11">${escXml(sr.sub)}</text>
-    <text x="${panelX + panelW - 16}" y="${ry + 38}" text-anchor="end" fill="${sr.highlight ? palette.accent : palette.text}" font-size="20" font-weight="700">${escXml(sr.value)}</text>
-  </g>`;
-    })
-    .join('\n');
+  // Right coastal cycling by the sea mosaic panel (replaces the 3 stat boxes)
+  const cyclePanel = buildCoastalCyclePanel(palette, mode, 900, 76, 348, 206);
 
   const extraCss = `
 .cal{transform-box:fill-box;transform-origin:center;animation:calIn 14s cubic-bezier(.22,1,.36,1) infinite both;}
 .lst{transform-box:fill-box;transform-origin:center;animation:streakLit 14s cubic-bezier(.22,1,.36,1) infinite both;}
-.st{animation:stIn 14s ease-out infinite both;}
-.s0{animation-delay:.3s;}.s1{animation-delay:.5s;}.s2{animation-delay:.7s;}
 ${weekCss.join('\n')}
 ${streakCss.join('\n')}
+${cyclePanel.css}
 @keyframes calIn{
   0%{opacity:0;transform:scale(.35);}
   5%{opacity:1;transform:scale(1);}
@@ -1807,13 +2178,6 @@ ${streakCss.join('\n')}
   92%{opacity:0;transform:scale(.5);}
   100%{opacity:0;transform:scale(.5);}
 }
-@keyframes stIn{
-  0%{opacity:0;transform:translateX(8px);}
-  8%{opacity:1;transform:translateX(0);}
-  86%{opacity:1;transform:translateX(0);}
-  93%{opacity:0;transform:translateX(6px);}
-  100%{opacity:0;transform:translateX(8px);}
-}
 `;
 
   const body = `
@@ -1822,16 +2186,17 @@ ${cardChrome({
   height,
   palette,
   label: 'streak',
-  cmd: '52 weeks · contribution graph',
+  cmd: '52 weeks · seaside ride',
   sampleBadge: data.isSample,
 })}
+${cyclePanel.defs}
 ${monthLabels.join('\n')}
 ${dayAxis}
 <g>${dayRects.join('')}</g>
 <text x="${graphX}" y="${legY}" fill="${palette.secondary}" font-size="11">Less</text>
 ${legendSquares}
 <text x="${graphX + 38 + 5 * 16 + 4}" y="${legY}" fill="${palette.secondary}" font-size="11">More</text>
-${statsPanel}
+${cyclePanel.svg}
 `;
 
   return wrapSvg({
