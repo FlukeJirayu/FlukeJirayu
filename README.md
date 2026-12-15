@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/scene-dark.svg?v=8667b1b"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/scene-light.svg?v=50c645d"><img alt="Rainy night swinging swing mosaic" src="./profile/cards/scene-dark.svg?v=8667b1b" width="49%"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/languages-dark.svg?v=7480c0f"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/languages-light.svg?v=031f32d"><img alt="Top languages" src="./profile/cards/languages-dark.svg?v=7480c0f" width="49%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/scene-dark.svg?v=2f9bf51"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/scene-light.svg?v=65e353a"><img alt="Rainy night swinging swing mosaic" src="./profile/cards/scene-dark.svg?v=2f9bf51" width="49%"></picture> <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/languages-dark.svg?v=7480c0f"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/languages-light.svg?v=031f32d"><img alt="Top languages" src="./profile/cards/languages-dark.svg?v=7480c0f" width="49%"></picture>
 </p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/streak-dark.svg?v=130c2da"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/streak-light.svg?v=240a315"><img alt="Contribution streak graph" src="./profile/cards/streak-dark.svg?v=130c2da" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/streak-dark.svg?v=bd57977"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/streak-light.svg?v=e452c24"><img alt="Contribution streak graph" src="./profile/cards/streak-dark.svg?v=bd57977" width="100%"></picture>
 </p>
 
 <p align="center">
