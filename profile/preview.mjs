@@ -7,13 +7,28 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.PORT || 4173);
 
-function buildHtml(mode) {
+async function resolveCardFile(name, suffix) {
+  const files = await fs.readdir(path.join(ROOT, 'profile', 'cards'));
+  const prefix = `${name}-${suffix}`;
+  return files.find((f) => f.startsWith(prefix) && f.endsWith('.svg')) || `${prefix}.svg`;
+}
+
+async function buildHtml(mode) {
   const isDark = mode === 'dark';
   const bg = isDark ? '#0D1117' : '#FFFFFF';
   const border = isDark ? '#30363D' : '#D0D7DE';
   const fg = isDark ? '#E6EDF3' : '#1F2328';
   const muted = isDark ? '#8B949E' : '#656D76';
   const suffix = isDark ? 'dark' : 'light';
+  const [headerF, aboutF, stackF, sceneF, langF, streakF, footerF] = await Promise.all([
+    resolveCardFile('header', suffix),
+    resolveCardFile('about', suffix),
+    resolveCardFile('stack', suffix),
+    resolveCardFile('scene', suffix),
+    resolveCardFile('languages', suffix),
+    resolveCardFile('streak', suffix),
+    resolveCardFile('footer', suffix),
+  ]);
 
   return `<!doctype html>
 <html lang="en">
@@ -96,15 +111,15 @@ function buildHtml(mode) {
   </div>
   <main class="readme">
     <p class="readme-title">FlukeJirayu / README.md</p>
-    <div class="row full"><img src="/profile/cards/header-${suffix}.svg" alt="Header" /></div>
-    <div class="row full"><a href="https://pathumma.in.th" target="_blank" rel="noreferrer"><img src="/profile/cards/about-${suffix}.svg" alt="About" /></a></div>
-    <div class="row full"><img src="/profile/cards/stack-${suffix}.svg" alt="Stack" /></div>
+    <div class="row full"><img src="/profile/cards/${headerF}" alt="Header" /></div>
+    <div class="row full"><a href="https://pathumma.in.th" target="_blank" rel="noreferrer"><img src="/profile/cards/${aboutF}" alt="About" /></a></div>
+    <div class="row full"><img src="/profile/cards/${stackF}" alt="Stack" /></div>
     <div class="row pair">
-      <img src="/profile/cards/scene-${suffix}.svg" alt="Rainy Night Swing" />
-      <img src="/profile/cards/languages-${suffix}.svg" alt="Languages" />
+      <img src="/profile/cards/${sceneF}" alt="Rainy Night Swing" />
+      <img src="/profile/cards/${langF}" alt="Languages" />
     </div>
-    <div class="row full"><img src="/profile/cards/streak-${suffix}.svg" alt="Streak" /></div>
-    <div class="row full"><img src="/profile/cards/footer-${suffix}.svg" alt="Footer" /></div>
+    <div class="row full"><img src="/profile/cards/${streakF}" alt="Streak" /></div>
+    <div class="row full"><img src="/profile/cards/${footerF}" alt="Footer" /></div>
   </main>
 </body>
 </html>`;
@@ -115,7 +130,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/' || url.pathname === '/index.html') {
     const mode = url.searchParams.get('mode') === 'light' ? 'light' : 'dark';
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(buildHtml(mode));
+    res.end(await buildHtml(mode));
     return;
   }
 
