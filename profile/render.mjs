@@ -819,7 +819,7 @@ ${towersSvg.join('\n')}
   });
 }
 
-// 4B. 3D-PERSPECTIVE RAINY NIGHT + FORWARD/BACKWARD SWINGING SWING MOSAIC (630x350)
+// 4B. 80x35 FINE-DETAIL MOONLIT RAINY HILLTOP & GENTLE 3D SWING MOSAIC (630x350)
 async function renderRainySwingCard(config, mode, fonts) {
   const width = 630;
   const height = 350;
@@ -827,158 +827,213 @@ async function renderRainySwingCard(config, mode, fonts) {
   const isDark = mode === 'dark';
 
   const label = 'night';
-  const cmd = 'rainy night · depth swing';
+  const cmd = 'starry rain · hilltop swing';
   const fontCss = await createFontCss(`${label} ${cmd}`, fonts.f400, fonts.f700);
 
-  const cols = 62;
-  const rows = 27;
-  const pitch = 9;
-  const sq = 7.2;
-  const x0 = 36;
-  const y0 = 76;
-  const sceneW = cols * pitch;
-  const sceneH = rows * pitch;
+  // High-detail 80x35 rounded-square mosaic (matching the crisp 40x40 portrait density)
+  const cols = 80;
+  const rows = 35;
+  const pitch = 7;
+  const sq = 5.6;
+  const x0 = 35;
+  const y0 = 75;
+  const sceneW = cols * pitch; // 560px
+  const sceneH = rows * pitch; // 245px
 
   const grid = Array.from({ length: rows }, () => new Array(cols).fill(0));
   const cloudCells = [];
-  const vpX = 31; // Vanishing point column (center)
-  const horizonRow = 16; // Horizon line creating deep 1-point perspective
+  const lakeShimmerCells = [];
+
+  const lakeTopRow = 20;
+  const lakeBotRow = 26;
+  const moonCol = 14.5;
+  const moonRow = 6.2;
 
   for (let r = 0; r < rows; r++) {
+    // Organic rolling hilltop contour (higher on right under tree, dipping toward lake on left-center)
     for (let c = 0; c < cols; c++) {
       let val = 0;
 
-      // 1. Far sky & horizon mist glow (rows 0..16)
-      if (r >= 13 && r <= horizonRow) {
-        const horizonFactor = (r - 12) / 4;
-        const centerGlow = Math.max(0, 1 - Math.abs(c - vpX) / 26);
-        if (horizonFactor * (0.45 + 0.55 * centerGlow) > 0.45) val = 1;
+      // 1. Soft atmospheric horizon sky glow right above distant mountains
+      if (r >= 13 && r <= 19) {
+        const horiz = (r - 12) / 7;
+        const glow = Math.max(0, 1 - Math.abs(c - 24) / 38);
+        if (horiz * (0.45 + 0.55 * glow) > 0.55) val = 1;
       }
 
-      // Lighter drifting rain clouds so stars & moon breathe cleanly
-      const inCloud1 = Math.hypot((c - 22) / 7.5, (r - 1.6) / 1.5) < 1;
-      const inCloud2 = Math.hypot((c - 16) / 4.8, (r - 2.2) / 1.3) < 1;
-      if (inCloud1 || inCloud2) {
-        val = Math.max(val, r <= 1 ? 2 : 1);
+      // Delicate wispy night clouds (kept sparse so stars shine freely)
+      const inCloud1 = Math.hypot((c - 28) / 9.5, (r - 4.2) / 1.7) < 1;
+      const inCloud2 = Math.hypot((c - 21) / 5.5, (r - 5.0) / 1.3) < 1;
+      const inCloud3 = Math.hypot((c - 7) / 6.0, (r - 11.2) / 1.3) < 1;
+      if (inCloud1 || inCloud2 || inCloud3) {
+        val = Math.max(val, 1);
         cloudCells.push([r, c]);
       }
 
-      // Distant soft park hill / treeline silhouette along horizon (rows 13..16)
-      const hillH =
-        1.6 +
-        Math.sin(c * 0.19) * 1.0 +
-        Math.cos(c * 0.37 + 1.2) * 0.65;
-      if (r <= horizonRow && r >= horizonRow - hillH && Math.abs(c - vpX) > 4) {
-        val = isDark ? Math.max(val, 1) : Math.max(val, 2);
+      // Finely sculpted crescent moon + layered radial moonlight halo (upper-left)
+      const moonDist = Math.hypot(c - moonCol, r - moonRow);
+      const cutDist = Math.hypot(c - (moonCol + 2.3), r - (moonRow - 0.9));
+      if (moonDist < 8.5) {
+        if (moonDist < 4.8) val = Math.max(val, 2);
+        else if (moonDist < 7.5 && seededRand(r * 31 + c * 17) > 0.25) val = Math.max(val, 1);
       }
-
-      // Crescent moon (upper-left)
-      const moonDist = Math.hypot(c - 6.5, r - 3.5);
-      const cutDist = Math.hypot(c - 8.2, r - 2.8);
-      if (moonDist < 5.2 && val < 2) {
-        val = Math.max(val, moonDist < 3.6 ? 2 : 1);
-      }
-      if (moonDist <= 2.55 && cutDist > 2.1) {
+      if (moonDist <= 3.6 && cutDist > 3.05) {
         val = 'moon';
       }
 
-      // 2. 1-Point Perspective Ground & Wet Park Walkway (rows 17..26)
-      if (r > horizonRow) {
-        const depth = (r - horizonRow) / (rows - 1 - horizonRow); // 0 at horizon -> 1 at foreground
-        const pathHalfW = 4.2 + depth * 22.5;
-        const distFromCenter = Math.abs(c - vpX);
-        if (distFromCenter <= pathHalfW) {
-          // Wet reflective walkway getting brighter near edges & horizon mist
-          const isCurb = distFromCenter >= pathHalfW - 1.25;
-          const centerSheen = Math.max(0, 1 - distFromCenter / (pathHalfW * 0.85));
-          if (isCurb) {
-            val = isDark ? 2 : 3;
+      // 2. Two layered distant mountain ridges (rows 13..19)
+      const farMtnTop =
+        16.2 -
+        2.6 * Math.exp(-(((c - 26) / 11) ** 2)) -
+        2.2 * Math.exp(-(((c - 49) / 13) ** 2)) -
+        1.5 * Math.exp(-(((c - 7) / 9) ** 2)) +
+        Math.sin(c * 0.35) * 0.35;
+      const nearMtnTop =
+        18.2 -
+        2.3 * Math.exp(-(((c - 12) / 12) ** 2)) -
+        1.9 * Math.exp(-(((c - 39) / 10) ** 2)) -
+        2.0 * Math.exp(-(((c - 64) / 14) ** 2)) +
+        Math.cos(c * 0.42) * 0.3;
+
+      if (val !== 'moon' && r <= 19) {
+        if (r >= nearMtnTop) {
+          val = isDark ? 2 : 3;
+        } else if (r >= farMtnTop) {
+          val = isDark ? 1 : 2;
+        }
+      }
+
+      // Tiny distant shoreline village/cabin light pinpoints across the lake (row 19)
+      if (r === 19 && (c === 19 || c === 23 || c === 33 || c === 35)) {
+        val = 'distantLight';
+      }
+
+      // 3. Calm Moonlit Lake (rows 20..26) with shimmering moon reflection column
+      if (r >= lakeTopRow && r <= lakeBotRow) {
+        const depth = (r - lakeTopRow) / (lakeBotRow - lakeTopRow);
+        const moonTrackHalfW = 2.4 + depth * 5.2;
+        const dxMoon = Math.abs(c - (moonCol + 1.0));
+        const wave = seededRand(r * 53 + c * 29 + 7);
+        if (dxMoon <= moonTrackHalfW) {
+          const core = 1 - dxMoon / moonTrackHalfW;
+          if (core > 0.55 && (r + c) % 2 === 0) {
+            val = isDark ? 5 : 4;
+            lakeShimmerCells.push([r, c]);
+          } else if (core > 0.25 && wave > 0.32) {
+            val = isDark ? 3 : 3;
+            lakeShimmerCells.push([r, c]);
           } else {
-            const shimmer = seededRand(r * 37 + c * 19 + 5);
-            val = centerSheen > 0.55 && shimmer > 0.55 ? 2 : 1;
+            val = isDark ? 2 : 2;
           }
         } else {
-          // Darker wet park grass flanking the walkway
-          val = isDark ? 0 : 1;
+          val = wave > 0.78 ? (isDark ? 2 : 2) : isDark ? 1 : 1;
         }
       }
 
-      // 3. Far Streetlamp (mid-distance depth cue: c=20..22, rows 11..18)
-      if (val !== 'moon' && r >= 12 && r <= 18) {
-        const dy = r - 11.8;
-        const coneW = 0.8 + dy * 0.35;
-        const dx = Math.abs(c - 22.2);
-        if (dx < coneW) {
-          val = Math.max(typeof val === 'number' ? val : 0, dy < 3.5 ? 2 : 1);
+      // 4. Rolling Wet Grassy Hilltop Foreground (curved meadow sloping up toward the tree)
+      const hillEdge =
+        27.4 -
+        3.2 * Math.exp(-(((c - 67) / 22) ** 2)) -
+        1.6 * Math.exp(-(((c - 44) / 20) ** 2)) +
+        1.4 * Math.exp(-(((c - 12) / 14) ** 2)) +
+        Math.sin(c * 0.28) * 0.35;
+
+      if (r >= hillEdge) {
+        const belowEdge = r - hillEdge;
+        const grassTex = seededRand(r * 67 + c * 41 + 13);
+        // Subtle moonlight rim on top crest of the hilltop grass
+        if (belowEdge < 1.1) {
+          val = isDark ? (c < 52 ? 3 : 2) : 4;
+        } else if (belowEdge < 3.0) {
+          val = isDark ? (grassTex > 0.72 ? 2 : 1) : grassTex > 0.65 ? 3 : 2;
+        } else {
+          // Deeper foreground meadow + wet stepping stones / puddle glints
+          val = isDark ? (grassTex > 0.8 ? 2 : 1) : grassTex > 0.72 ? 3 : 2;
+        }
+        // Wet rain puddle reflecting moonlight on the foreground hilltop path (center-left)
+        const inPuddle1 = Math.hypot((c - 22) / 7.2, (r - 31.2) / 1.5) < 1;
+        const inPuddle2 = Math.hypot((c - 44) / 6.5, (r - 32.0) / 1.4) < 1;
+        if (inPuddle1 || inPuddle2) {
+          val = isDark ? (grassTex > 0.45 ? 3 : 2) : grassTex > 0.45 ? 4 : 3;
         }
       }
-      const isFarPost = c === 20 && r >= 12 && r <= 18;
-      const isFarArm = r === 11 && c >= 20 && c <= 22;
-      const isFarBulb = r === 12 && c === 22;
-      if (isFarPost || isFarArm) val = isDark ? 3 : 4;
-      if (isFarBulb) val = 'lampFar';
-      // Tiny distant avenue light pinpoints near vanishing horizon for extra depth
-      if (r === 15 && (c === 25 || c === 37)) val = 'lampFar';
 
-      // 4. Near Foreground Streetlamp (left side: c=8..13, rows 8..24)
-      if (val !== 'moon' && val !== 'lampFar' && r >= 10 && r <= 25) {
-        const dy = r - 9.8;
-        const coneHalfW = 1.6 + dy * 0.46;
-        const dx = Math.abs(c - 12.8);
-        if (dx < coneHalfW) {
-          const intensity = (1 - dx / coneHalfW) * (1 - dy / 17.5);
-          if (intensity > 0.45) val = Math.max(typeof val === 'number' ? val : 0, 3);
-          else if (intensity > 0.2) val = Math.max(typeof val === 'number' ? val : 0, 2);
-          else val = Math.max(typeof val === 'number' ? val : 0, 1);
+      // Fine pixel grass tufts peeking slightly above the hilltop crest
+      if (r < hillEdge && r >= hillEdge - 1.3 && (c % 5 === 1 || c % 7 === 3) && c < 61) {
+        if (seededRand(c * 19 + 5) > 0.4) {
+          val = isDark ? 2 : 4;
         }
       }
-      // Near lamp reflection on foreground wet walkway
-      if (r >= 24 && Math.abs(c - 13.5) <= 4.5 - (r - 24) * 0.7) {
-        const shimmer = seededRand(r * 41 + c * 17 + 11);
-        val = shimmer > 0.3 ? (r === 24 ? 4 : 3) : 2;
-      }
-      const isNearPost = c === 8 && r >= 9 && r <= 24;
-      const isNearBase = r === 24 && c >= 7 && c <= 9;
-      const isNearArm = r === 8 && c >= 8 && c <= 12;
-      const isNearCap = r === 9 && c >= 11 && c <= 13;
-      const isNearBulb = r === 10 && (c === 12 || c === 13);
-      if (isNearPost || isNearBase || isNearArm || isNearCap) val = isDark ? 4 : 5;
-      if (isNearBulb) val = 'lamp';
 
-      // 5. Right Tree Trunk + Overhanging Branch spanning across the center path
-      const trunkCenter = 53.5 + Math.sin((r - 7) * 0.16) * 0.7;
-      const trunkHalfW = r >= 22 ? 2.4 + (r - 21) * 0.7 : 2.0;
-      if (r >= 6 && r <= 24 && Math.abs(c - trunkCenter) <= trunkHalfW) {
-        const isRim = c <= trunkCenter - trunkHalfW + 1.05;
-        val = isDark ? (isRim ? 4 : 2) : isRim ? 5 : 6;
+      // 5. Ancient Sculpted Gnarled Tree on the Right (trunk, roots, curved branch, lush canopy)
+      // Trunk curves organically from roots (row 29) up to canopy (row 8)
+      const trunkCenter =
+        66.5 + Math.sin((r - 10) * 0.14) * 1.4 + (r > 24 ? (r - 24) * 0.25 : 0);
+      const trunkHalfW =
+        r >= 25
+          ? 2.8 + (r - 24) * 0.85 // flared gnarled roots gripping the hilltop
+          : r <= 11
+            ? 2.2 + (11 - r) * 0.25
+            : 2.5;
+      if (r >= 8 && r <= 29 && Math.abs(c - trunkCenter) <= trunkHalfW) {
+        const rel = c - trunkCenter;
+        const barkTex = seededRand(r * 47 + c * 23);
+        const isMoonlitRim = rel <= -trunkHalfW + 1.15;
+        if (isDark) {
+          val = isMoonlitRim ? 4 : barkTex > 0.72 ? 3 : 2;
+        } else {
+          val = isMoonlitRim ? 5 : 6;
+        }
       }
-
-      // Overhanging stout branch at row 6 across cols 21..53
-      const isMainBranch = c >= 21 && c <= 53 && r === 6;
-      const isBranchJoin = c >= 44 && c <= 53 && r === 7;
-      const isBranchTip = c >= 19 && c <= 21 && r === 5;
-      if (isMainBranch || isBranchJoin || isBranchTip) {
-        val = isDark ? (r === 6 && c < 45 ? 4 : 3) : 6;
+      // Exposed foreground root tendrils gripping the hilltop slope (cols 57..74, rows 27..30)
+      const rootLeftY = 27.0 + (64 - c) * 0.28;
+      if (c >= 57 && c <= 65 && Math.abs(r - rootLeftY) <= 0.75) {
+        val = isDark ? 3 : 6;
       }
 
-      // Lush tree canopy framing top-right & overhead
-      const inLeaf1 = Math.hypot((c - 52) / 13.5, (r - 2.4) / 4.4) < 1;
-      const inLeaf2 = Math.hypot((c - 40) / 11.0, (r - 1.6) / 3.5) < 1;
-      const inLeaf3 = Math.hypot((c - 28) / 8.0, (r - 2.0) / 2.4) < 1;
-      const inLeaf4 = Math.hypot((c - 59) / 6.5, (r - 5.8) / 3.6) < 1;
-      if (inLeaf1 || inLeaf2 || inLeaf3 || inLeaf4) {
-        const leafTex = seededRand(r * 61 + c * 37 + 3);
-        if (leafTex > 0.08) {
-          const isLitEdge = c < 43 && r >= 2;
-          val = isDark
-            ? isLitEdge && leafTex > 0.48
-              ? 3
-              : leafTex > 0.78
-                ? 3
-                : 2
-            : leafTex > 0.7
-              ? 5
-              : 6;
+      // Stout gracefully arched main branch reaching left across the sky for the swing (cols 27..66)
+      // Gently arches up slightly at the trunk junction and tapers cleanly toward tip
+      const branchCenterY =
+        8.6 -
+        (c > 52 ? (c - 52) * 0.08 : 0) +
+        (c < 34 ? (34 - c) * 0.09 : 0);
+      const branchHalfThick = c > 54 ? 1.35 : c > 34 ? 0.72 : 0.55;
+      if (c >= 26 && c <= 66 && Math.abs(r - branchCenterY) <= branchHalfThick) {
+        const isTopRim = r <= branchCenterY - branchHalfThick + 0.55;
+        val = isDark ? (isTopRim ? 4 : 3) : 6;
+      }
+      // Secondary graceful upper sub-branch reaching toward top-center-left
+      const subBranchY = 6.6 - (58 - c) * 0.09;
+      if (c >= 42 && c <= 58 && Math.abs(r - subBranchY) <= 0.55) {
+        val = isDark ? 3 : 6;
+      }
+
+      // Rich sculpted multi-cluster leafy canopy (framing top-right & delicately over the branch)
+      const leafClusters = [
+        [66, 3.2, 16.5, 5.8],
+        [52, 2.5, 13.5, 4.6],
+        [39, 3.2, 9.5, 3.3],
+        [75, 8.2, 8.5, 5.4],
+        [60, 6.8, 8.0, 2.8],
+        [29, 6.8, 4.2, 1.8], // delicate leaf cluster at the far tip of the swing branch
+      ];
+      let inCanopy = false;
+      let canopyRim = false;
+      for (const [cx, cy, rx, ry] of leafClusters) {
+        const d = Math.hypot((c - cx) / rx, (r - cy) / ry);
+        if (d < 1.0) {
+          inCanopy = true;
+          if (d > 0.76 && c < cx) canopyRim = true;
+        }
+      }
+      if (inCanopy) {
+        const leafTex = seededRand(r * 71 + c * 37 + 3);
+        if (leafTex > 0.1) {
+          if (isDark) {
+            val = canopyRim && leafTex > 0.35 ? 4 : leafTex > 0.65 ? 3 : 2;
+          } else {
+            val = canopyRim && leafTex > 0.4 ? 4 : leafTex > 0.68 ? 5 : 6;
+          }
         }
       }
 
@@ -986,71 +1041,73 @@ async function renderRainySwingCard(config, mode, fonts) {
     }
   }
 
-  // Render static 62x27 mosaic squares
-  const baseRects = [];
-  const moonColor = isDark ? '#BAE6FD' : '#FFFFFF';
-  const lampColor = isDark ? '#E0F2FE' : '#FFFFFF';
-  const farLampColor = isDark ? '#93D5FF' : '#EFF6FF';
+  // Render compact 80x35 mosaic squares using <use href="#c"/>
+  const baseUses = [];
+  const moonColor = isDark ? '#E0F2FE' : '#FFFFFF';
+  const distantLightCol = isDark ? '#BAE6FD' : '#2563EB';
 
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const v = grid[r][c];
-      const x = (x0 + c * pitch).toFixed(1);
-      const y = (y0 + r * pitch).toFixed(1);
+      const x = x0 + c * pitch;
+      const y = y0 + r * pitch;
       if (v === 'moon') {
-        baseRects.push(
-          `<rect class="moon" x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${moonColor}"${isDark ? '' : ` stroke="${palette.squares[2]}" stroke-width="0.8"`}/>`
+        baseUses.push(
+          `<use href="#c" x="${x}" y="${y}" fill="${moonColor}"${isDark ? '' : ` stroke="${palette.squares[2]}" stroke-width="0.6"`}/>`
         );
-      } else if (v === 'lamp') {
-        baseRects.push(
-          `<rect class="lamp" x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${lampColor}"${isDark ? '' : ` stroke="${palette.accent}" stroke-width="0.9"`}/>`
-        );
-      } else if (v === 'lampFar') {
-        baseRects.push(
-          `<rect class="lamp" x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${farLampColor}" opacity="0.85"${isDark ? '' : ` stroke="${palette.squares[3]}" stroke-width="0.7"`}/>`
+      } else if (v === 'distantLight') {
+        baseUses.push(`<use href="#c" x="${x}" y="${y}" class="p${isDark ? 2 : 3}"/>`);
+        baseUses.push(
+          `<rect x="${(x + 1.5).toFixed(1)}" y="${(y + 1.5).toFixed(1)}" width="2.6" height="2.6" rx="0.8" fill="${distantLightCol}" class="dLight"/>`
         );
       } else {
-        baseRects.push(
-          `<rect x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${palette.portrait[v]}"/>`
-        );
+        baseUses.push(`<use href="#c" x="${x}" y="${y}" class="p${v}"/>`);
       }
     }
   }
 
-  // Subtle cloud lightning shimmer
-  const shimmerRects = cloudCells
-    .filter(([r, c]) => seededRand(r * 13 + c * 29) > 0.55)
-    .map(([r, c]) => {
-      const x = (x0 + c * pitch).toFixed(1);
-      const y = (y0 + r * pitch).toFixed(1);
-      return `<rect x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${palette.squares[3]}"/>`;
+  // Subtle moonlight shimmer animation on the lake reflection pixels
+  const lakePulseSvg = lakeShimmerCells
+    .filter((_, idx) => idx % 2 === 0)
+    .map(([r, c], idx) => {
+      const x = x0 + c * pitch;
+      const y = y0 + r * pitch;
+      return `<use href="#c" x="${x}" y="${y}" class="lk l${idx % 3}" fill="${isDark ? '#BAE6FD' : '#FFFFFF'}"/>`;
     })
     .join('');
 
-  // Twinkling pixel stars scattered across open night sky cells
+  // Cloud distant lightning shimmer
+  const shimmerUses = cloudCells
+    .filter(([r, c]) => seededRand(r * 13 + c * 29) > 0.55)
+    .map(([r, c]) => `<use href="#c" x="${x0 + c * pitch}" y="${y0 + r * pitch}" fill="${palette.squares[3]}"/>`)
+    .join('');
+
+  // Fine Twinkling Starfield + 4-Point Hero Sparkle Stars + Occasional Shooting Star
   const starCandidates = [
-    [1, 2, true],
-    [1, 13, true],
-    [2, 17, false],
-    [3, 13, false],
-    [4, 16, false],
-    [4, 21, false],
-    [5, 2, false],
-    [5, 14, false],
-    [6, 17, true],
-    [7, 4, false],
-    [7, 22, false],
-    [8, 16, false],
-    [8, 25, false],
-    [8, 38, true],
-    [8, 45, false],
-    [9, 3, false],
-    [9, 32, false],
-    [9, 41, false],
-    [10, 29, false],
-    [10, 46, true],
-    [11, 41, false],
-    [12, 3, false],
+    [1, 3, true],
+    [1, 21, false],
+    [2, 7, false],
+    [2, 34, true],
+    [3, 19, false],
+    [3, 27, false],
+    [4, 4, false],
+    [5, 25, false],
+    [6, 32, true],
+    [7, 7, false],
+    [7, 20, false],
+    [8, 13, false],
+    [9, 3, true],
+    [9, 23, false],
+    [10, 17, false],
+    [10, 32, false],
+    [11, 28, false],
+    [11, 49, true],
+    [12, 13, false],
+    [12, 36, false],
+    [12, 57, false],
+    [13, 22, false],
+    [13, 44, false],
+    [14, 54, false],
   ];
   const starSvg = [];
   const starCss = [];
@@ -1059,40 +1116,84 @@ async function renderRainySwingCard(config, mode, fonts) {
 
   starCandidates.forEach(([r, c, isHero], idx) => {
     const cellVal = grid[r]?.[c];
-    if (cellVal !== 0 && !(r <= 3 && c <= 14 && cellVal === 1)) return;
-    const sx = +(x0 + c * pitch).toFixed(1);
-    const sy = +(y0 + r * pitch).toFixed(1);
-    const dur = (2.8 + (idx % 4) * 0.8).toFixed(2);
+    if (cellVal !== 0 && !(r <= 4 && cellVal === 1)) return;
+    const sx = x0 + c * pitch;
+    const sy = y0 + r * pitch;
+    const dur = (2.8 + (idx % 4) * 0.85).toFixed(2);
     const delay = -(seededRand(idx * 31 + 17) * Number(dur)).toFixed(2);
     const cls = `st${idx}`;
     starCss.push(`.${cls}{animation-duration:${dur}s;animation-delay:${delay}s;}`);
     if (isHero) {
-      // Hero twinkling pixel star with delicate 4-point pixel sparkle cross
       starSvg.push(
         `<g class="star ${cls}">
-          <rect x="${sx}" y="${sy}" width="${sq}" height="${sq}" rx="1.7" fill="${starSoft}" opacity="0.4"/>
-          <rect x="${(sx + 1.4).toFixed(1)}" y="${(sy + 1.4).toFixed(1)}" width="4.4" height="4.4" rx="1.2" fill="${starBright}"/>
-          <rect x="${(sx + 2.4).toFixed(1)}" y="${(sy - 3.0).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
-          <rect x="${(sx + 2.4).toFixed(1)}" y="${(sy + 7.8).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
-          <rect x="${(sx - 3.0).toFixed(1)}" y="${(sy + 2.4).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
-          <rect x="${(sx + 7.8).toFixed(1)}" y="${(sy + 2.4).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
+          <rect x="${(sx + 1.0).toFixed(1)}" y="${(sy + 1.0).toFixed(1)}" width="3.6" height="3.6" rx="1" fill="${starBright}"/>
+          <rect x="${(sx + 1.8).toFixed(1)}" y="${(sy - 2.4).toFixed(1)}" width="2" height="2" rx="0.6" fill="${starSoft}" opacity="0.7"/>
+          <rect x="${(sx + 1.8).toFixed(1)}" y="${(sy + 6.0).toFixed(1)}" width="2" height="2" rx="0.6" fill="${starSoft}" opacity="0.7"/>
+          <rect x="${(sx - 2.4).toFixed(1)}" y="${(sy + 1.8).toFixed(1)}" width="2" height="2" rx="0.6" fill="${starSoft}" opacity="0.7"/>
+          <rect x="${(sx + 6.0).toFixed(1)}" y="${(sy + 1.8).toFixed(1)}" width="2" height="2" rx="0.6" fill="${starSoft}" opacity="0.7"/>
         </g>`
       );
     } else {
       starSvg.push(
-        `<rect class="star ${cls}" x="${(sx + 1.6).toFixed(1)}" y="${(sy + 1.6).toFixed(1)}" width="4" height="4" rx="1.1" fill="${starSoft}"/>`
+        `<rect class="star ${cls}" x="${(sx + 1.3).toFixed(1)}" y="${(sy + 1.3).toFixed(1)}" width="3" height="3" rx="0.9" fill="${starSoft}"/>`
       );
     }
   });
 
+  // Delicate pixel shooting star gliding across upper-left sky every 12s
+  const shootCol = isDark ? '#E0F2FE' : '#2563EB';
+  const shootingStar = `
+  <g class="shoot">
+    <rect x="${x0 + 215}" y="${y0 + 14}" width="3.8" height="3.8" rx="1" fill="${shootCol}"/>
+    <rect x="${x0 + 220}" y="${y0 + 11.5}" width="3.2" height="3.2" rx="0.9" fill="${starSoft}" opacity="0.72"/>
+    <rect x="${x0 + 225}" y="${y0 + 9}" width="2.6" height="2.6" rx="0.8" fill="${starSoft}" opacity="0.42"/>
+    <rect x="${x0 + 230}" y="${y0 + 6.5}" width="2.0" height="2.0" rx="0.6" fill="${starSoft}" opacity="0.2"/>
+  </g>`;
+
+  // Subtle glowing fireflies drifting lazily near the hilltop grass & tree roots
+  const fireflyData = [
+    [25, 58, 5.2, -0.8],
+    [27, 52, 6.0, -2.4],
+    [29, 34, 5.6, -1.5],
+    [28, 17, 6.4, -3.1],
+    [24, 62, 4.8, -0.4],
+  ];
+  const fireflySvg = [];
+  const fireflyCss = [];
+  const ffCore = isDark ? '#E0F2FE' : '#2563EB';
+  const ffHalo = isDark ? '#60A5FA' : '#93C5FD';
+  fireflyData.forEach(([r, c, dur, delay], idx) => {
+    const fx = x0 + c * pitch;
+    const fy = y0 + r * pitch;
+    const cls = `ff${idx}`;
+    fireflyCss.push(`.${cls}{animation-duration:${dur}s;animation-delay:${delay}s;}`);
+    fireflySvg.push(
+      `<g class="ff ${cls}">
+        <rect x="${fx - 1}" y="${fy - 1}" width="6" height="6" rx="2" fill="${ffHalo}" opacity="0.35"/>
+        <rect x="${fx + 0.6}" y="${fy + 0.6}" width="2.8" height="2.8" rx="0.9" fill="${ffCore}"/>
+      </g>`
+    );
+  });
+
+  // Occasional single raindrop dripping off the overhanging branch tips
+  const dripSvg = [
+    [9, 28, 3.2, -0.6],
+    [9, 49, 4.1, -2.1],
+  ]
+    .map(([r, c, dur, delay], idx) => {
+      const dx = x0 + c * pitch + 1.5;
+      const dy = y0 + r * pitch;
+      return `<rect class="drip dr${idx}" x="${dx}" y="${dy}" width="2.6" height="4.4" rx="1" fill="${isDark ? '#BAE6FD' : '#2563EB'}" style="animation-duration:${dur}s;animation-delay:${delay}s;"/>`;
+    })
+    .join('');
+
   // =========================================================================
-  // 3D PERSPECTIVE FORWARD-BACKWARD SWING (gentle calm harmonic motion)
+  // GENTLE 3D FORWARD-BACKWARD SWING (pinned to row 9 branch, calm 5.8s sway)
   // =========================================================================
-  // Pivot on row 6 overhanging branch
-  const centerCol = 31;
-  const branchRow = 6;
-  const seatRestRow = 18; // Resting hang length = 12 rows = 108px
-  const halfSpanCols = 4; // Ropes at col 27 and col 35 -> W = 36px
+  const centerCol = 41;
+  const branchRow = 9;
+  const seatRestRow = 24; // Hang length = 15 rows = 105px
+  const halfSpanCols = 5; // Ropes at col 36 and col 46 -> W = 35px
 
   const pivotY = +(y0 + branchRow * pitch + sq / 2).toFixed(1);
   const centerX = +(x0 + centerCol * pitch + sq / 2).toFixed(1);
@@ -1100,16 +1201,12 @@ async function renderRainySwingCard(config, mode, fonts) {
   const rightAnchorX = +(x0 + (centerCol + halfSpanCols) * pitch + sq / 2).toFixed(1);
   const seatRestY = +(y0 + seatRestRow * pitch + sq / 2).toFixed(1);
 
-  const W = halfSpanCols * pitch; // 36px
-  const L = (seatRestRow - branchRow) * pitch; // 108px
+  const W = halfSpanCols * pitch; // 35px
+  const L = (seatRestRow - branchRow) * pitch; // 105px
 
-  // Gentle lofi forward-backward swing over 5.8s:
-  //   t=0.00 / 1.00 -> Soft backward sway (0.87x, gently misty)
-  //   t=0.25 / 0.75 -> Bottom center (1.00x)
-  //   t=0.50        -> Soft forward sway (1.17x, gently brighter)
-  const maxTheta = 0.36; // Gentle ~20° calm sway
-  const camDist = 270; // Soft, natural perspective foreshortening
-  const camY = 98;
+  const maxTheta = 0.34; // Calm, gentle ~19° sway forward & backward
+  const camDist = 275;
+  const camY = 96;
 
   const ropeLeftKF = [];
   const ropeRightKF = [];
@@ -1126,7 +1223,7 @@ async function renderRainySwingCard(config, mode, fonts) {
     const y3d = L * Math.cos(theta);
     const z3d = L * Math.sin(theta);
 
-    const scale = camDist / (camDist - z3d); // ~0.876 back -> 1.00 center -> ~1.164 front
+    const scale = camDist / (camDist - z3d); // ~0.88 back -> 1.00 center -> ~1.15 front
     const yScreen = camY + (y3d - camY) * scale;
     const sy = yScreen / L;
     const dx = W * (1 - scale);
@@ -1134,13 +1231,13 @@ async function renderRainySwingCard(config, mode, fonts) {
     const seatDy = yScreen - L;
 
     const depthNorm = (Math.sin(theta) / Math.sin(maxTheta) + 1) / 2;
-    const seatOpacity = +(0.7 + depthNorm * 0.3).toFixed(2);
-    const ropeOpacity = +(0.62 + depthNorm * 0.38).toFixed(2);
+    const seatOpacity = +(0.72 + depthNorm * 0.28).toFixed(2);
+    const ropeOpacity = +(0.64 + depthNorm * 0.36).toFixed(2);
     const frontGlow = +(Math.max(0, (depthNorm - 0.4) / 0.6) * 0.85).toFixed(2);
 
-    const shDy = +(Math.sin(theta) * 14).toFixed(1);
-    const shScaleX = +(0.82 + depthNorm * 0.34).toFixed(3);
-    const shOpacity = +(0.24 + (1 - Math.abs(depthNorm - 0.5) * 0.7) * 0.28).toFixed(2);
+    const shDy = +(Math.sin(theta) * 11).toFixed(1);
+    const shScaleX = +(0.84 + depthNorm * 0.3).toFixed(3);
+    const shOpacity = +(0.22 + (1 - Math.abs(depthNorm - 0.5) * 0.7) * 0.26).toFixed(2);
 
     ropeLeftKF.push(
       `${pct}%{transform:skewX(${skewDeg.toFixed(2)}deg) scaleY(${sy.toFixed(3)});opacity:${ropeOpacity};}`
@@ -1157,21 +1254,21 @@ async function renderRainySwingCard(config, mode, fonts) {
     );
   }
 
-  // Build pixel-chain ropes (starting at pivotY down to seatRestY)
+  // Fine pixel-chain ropes (rows 9..23) + tiny rope knots at the branch
   const ropeColor = isDark ? palette.portrait[4] : palette.portrait[5];
   const ropeLeftRects = [];
   const ropeRightRects = [];
   for (let r = branchRow; r < seatRestRow; r++) {
-    const ry = +(y0 + r * pitch + 1.6).toFixed(1);
+    const ry = +(y0 + r * pitch + 1.2).toFixed(1);
     ropeLeftRects.push(
-      `<rect x="${(leftAnchorX - 2.1).toFixed(1)}" y="${ry}" width="4.2" height="5.2" rx="1.2" fill="${ropeColor}"/>`
+      `<rect x="${(leftAnchorX - 1.6).toFixed(1)}" y="${ry}" width="3.2" height="4.2" rx="1" fill="${ropeColor}"/>`
     );
     ropeRightRects.push(
-      `<rect x="${(rightAnchorX - 2.1).toFixed(1)}" y="${ry}" width="4.2" height="5.2" rx="1.2" fill="${ropeColor}"/>`
+      `<rect x="${(rightAnchorX - 1.6).toFixed(1)}" y="${ry}" width="3.2" height="4.2" rx="1" fill="${ropeColor}"/>`
     );
   }
 
-  // Build 3D pixel swing seat (top plank + front edge + bright foreground highlight layer)
+  // Fine 3D pixel wooden swing seat (cols 35..47 at row 24)
   const seatMain = isDark ? palette.portrait[5] : palette.portrait[6];
   const seatFront = isDark ? palette.portrait[6] : palette.portrait[5];
   const seatGlow = isDark ? '#E0F2FE' : palette.accent;
@@ -1179,43 +1276,40 @@ async function renderRainySwingCard(config, mode, fonts) {
   const seatGlowRects = [];
 
   for (let dc = -halfSpanCols - 1; dc <= halfSpanCols + 1; dc++) {
-    const sx = +(x0 + (centerCol + dc) * pitch).toFixed(1);
-    const syTop = +(y0 + seatRestRow * pitch - 2.5).toFixed(1);
-    const syEdge = +(y0 + seatRestRow * pitch + 4.8).toFixed(1);
+    const sx = x0 + (centerCol + dc) * pitch;
+    const syTop = +(y0 + seatRestRow * pitch - 1.5).toFixed(1);
+    const syEdge = +(y0 + seatRestRow * pitch + 4.4).toFixed(1);
     const isEnd = Math.abs(dc) === halfSpanCols + 1;
-    // Top face of wooden seat
     seatRects.push(
-      `<rect x="${sx}" y="${syTop}" width="${sq}" height="6.2" rx="1.5" fill="${isEnd ? ropeColor : seatMain}"/>`
+      `<rect x="${sx}" y="${syTop}" width="${sq}" height="5.0" rx="1.2" fill="${isEnd ? ropeColor : seatMain}"/>`
     );
-    // Front edge thickness (gives real 3D plank depth as it swings toward viewer!)
     seatRects.push(
-      `<rect x="${sx}" y="${syEdge}" width="${sq}" height="4.2" rx="1.3" fill="${isEnd ? seatMain : seatFront}"/>`
+      `<rect x="${sx}" y="${syEdge}" width="${sq}" height="3.2" rx="1.1" fill="${isEnd ? seatMain : seatFront}"/>`
     );
-    // Bright specular rim that illuminates as the seat swings forward into the light
     if (!isEnd) {
       seatGlowRects.push(
-        `<rect x="${sx}" y="${syEdge}" width="${sq}" height="3.2" rx="1.2" fill="${seatGlow}"/>`
+        `<rect x="${sx}" y="${syEdge}" width="${sq}" height="2.4" rx="1" fill="${seatGlow}"/>`
       );
     }
   }
 
-  // Perspective ground shadow beneath the swing on the wet path (row 22)
-  const shadowY = +(y0 + 22 * pitch + 1.5).toFixed(1);
+  // Soft ground shadow on the hilltop meadow directly below swing (row 29)
+  const shadowY = +(y0 + 29 * pitch + 1.2).toFixed(1);
   const shadowColor = isDark ? '#050911' : palette.portrait[3];
   const shadowRects = [];
-  for (let dc = -4; dc <= 4; dc++) {
-    const sx = +(x0 + (centerCol + dc) * pitch).toFixed(1);
+  for (let dc = -5; dc <= 5; dc++) {
+    const sx = x0 + (centerCol + dc) * pitch;
     shadowRects.push(
-      `<rect x="${sx}" y="${shadowY}" width="${sq}" height="4.5" rx="1.6" fill="${shadowColor}"/>`
+      `<rect x="${sx}" y="${shadowY}" width="${sq}" height="3.6" rx="1.3" fill="${shadowColor}"/>`
     );
   }
 
-  // 3-Depth Parallax Seamless Pixel Rain (Back behind swing, Mid around swing, Front in front of swing!)
-  const rainDriftX = 34;
+  // 3-Depth Parallax Seamless Pixel Rain (fine delicate rain!)
+  const rainDriftX = 30;
   function buildRainLayer(count, seedOffset, color, opacity, cls, dropW, dropH) {
     const items = [];
     for (let i = 0; i < count; i++) {
-      const rx = +(x0 - 16 + seededRand(i * 23 + seedOffset) * (sceneW + 56)).toFixed(1);
+      const rx = +(x0 - 16 + seededRand(i * 23 + seedOffset) * (sceneW + 52)).toFixed(1);
       const ry = +(y0 + seededRand(i * 47 + seedOffset + 7) * sceneH).toFixed(1);
       for (const [ox, oy] of [
         [0, 0],
@@ -1224,27 +1318,26 @@ async function renderRainySwingCard(config, mode, fonts) {
         const dx = +(rx + ox).toFixed(1);
         const dy = +(ry + oy).toFixed(1);
         items.push(
-          `<rect x="${dx}" y="${dy}" width="${dropW}" height="${dropW}" rx="0.9" fill="${color}" opacity="0.42"/>` +
-            `<rect x="${(dx - 0.9).toFixed(1)}" y="${(dy + dropW + 1.2).toFixed(1)}" width="${dropW}" height="${dropH}" rx="1.1" fill="${color}"/>`
+          `<rect x="${dx}" y="${dy}" width="${dropW}" height="${dropW}" rx="0.7" fill="${color}" opacity="0.4"/>` +
+            `<rect x="${(dx - 0.7).toFixed(1)}" y="${(dy + dropW + 1.0).toFixed(1)}" width="${dropW}" height="${dropH}" rx="0.9" fill="${color}"/>`
         );
       }
     }
     return `<g class="rain ${cls}" opacity="${opacity}">${items.join('')}</g>`;
   }
 
-  const rainBack = buildRainLayer(18, 101, isDark ? '#3B82F6' : '#60A5FA', 0.36, 'rSlow', 2.4, 5.2);
-  const rainMid = buildRainLayer(14, 211, isDark ? '#60A5FA' : '#3B82F6', 0.64, 'rMid', 3.2, 7.0);
-  const rainFront = buildRainLayer(12, 307, isDark ? '#BAE6FD' : '#1D4ED8', 0.9, 'rFast', 4.0, 9.5);
+  const rainBack = buildRainLayer(18, 101, isDark ? '#3B82F6' : '#60A5FA', 0.34, 'rSlow', 2.0, 4.4);
+  const rainMid = buildRainLayer(14, 211, isDark ? '#60A5FA' : '#3B82F6', 0.6, 'rMid', 2.6, 6.0);
+  const rainFront = buildRainLayer(10, 307, isDark ? '#BAE6FD' : '#1D4ED8', 0.85, 'rFast', 3.2, 8.2);
 
-  // Perspective puddle ripples (smaller far near row 19, wider near foreground row 24..25)
+  // Perspective water ripples (tiny on distant lake, wider on foreground hilltop puddles)
   const ripplePoints = [
-    [19, 28, 1.8, -0.4, 0.6],
-    [20, 35, 2.0, -1.2, 0.7],
-    [22, 22, 2.1, -0.7, 0.85],
-    [24, 15, 1.9, -0.3, 1.0],
-    [25, 31, 2.3, -1.1, 1.1],
-    [24, 43, 2.0, -0.9, 1.0],
-    [25, 49, 2.2, -1.5, 1.05],
+    [22, 16, 2.0, -0.5, 0.55],
+    [23, 30, 2.2, -1.3, 0.6],
+    [24, 9, 1.9, -0.9, 0.65],
+    [31, 22, 2.1, -0.3, 0.95],
+    [32, 44, 2.3, -1.2, 1.0],
+    [33, 62, 2.0, -0.8, 0.9],
   ];
   const rippleSvg = [];
   const rippleCss = [];
@@ -1252,42 +1345,71 @@ async function renderRainySwingCard(config, mode, fonts) {
 
   ripplePoints.forEach(([r, c, dur, delay, sz], idx) => {
     const cx = +(x0 + c * pitch).toFixed(1);
-    const cy = +(y0 + r * pitch + 2.2).toFixed(1);
+    const cy = +(y0 + r * pitch + 1.5).toFixed(1);
     const rw = +(sq * sz).toFixed(1);
-    const rh = +(3.0 * sz).toFixed(1);
+    const rh = +(2.4 * sz).toFixed(1);
     const step = +(pitch * sz).toFixed(1);
     const cls = `rp${idx}`;
     rippleCss.push(`.${cls}{animation-duration:${dur}s;animation-delay:${delay}s;}`);
     rippleSvg.push(
       `<g class="rip ${cls}">
-        <rect x="${(cx - step).toFixed(1)}" y="${cy}" width="${rw}" height="${rh}" rx="1.4" fill="${rippleCol}"/>
-        <rect x="${cx}" y="${cy}" width="${rw}" height="${rh}" rx="1.4" fill="${rippleCol}"/>
-        <rect x="${(cx + step).toFixed(1)}" y="${cy}" width="${rw}" height="${rh}" rx="1.4" fill="${rippleCol}"/>
+        <rect x="${(cx - step).toFixed(1)}" y="${cy}" width="${rw}" height="${rh}" rx="1.1" fill="${rippleCol}"/>
+        <rect x="${cx}" y="${cy}" width="${rw}" height="${rh}" rx="1.1" fill="${rippleCol}"/>
+        <rect x="${(cx + step).toFixed(1)}" y="${cy}" width="${rw}" height="${rh}" rx="1.1" fill="${rippleCol}"/>
       </g>`
     );
   });
 
+  const portraitClasses = palette.portrait.map((col, idx) => `.p${idx}{fill:${col};}`).join('');
   const swingDur = '5.8s';
+
   const extraCss = `
-.swing{transform-origin:${centerX}px ${pivotY}px;}
+${portraitClasses}
 .ropeL{transform-origin:${leftAnchorX}px ${pivotY}px;animation:ropeLeftAnim ${swingDur} linear infinite;}
 .ropeR{transform-origin:${rightAnchorX}px ${pivotY}px;animation:ropeRightAnim ${swingDur} linear infinite;}
 .seat{transform-origin:${centerX}px ${seatRestY}px;animation:seatAnim ${swingDur} linear infinite;}
 .seatGlow{animation:glowAnim ${swingDur} linear infinite;}
 .swShadow{transform-origin:${centerX}px ${shadowY}px;animation:shadowAnim ${swingDur} linear infinite;}
 .star{animation-name:starTwinkle;animation-timing-function:ease-in-out;animation-iteration-count:infinite;}
+.dLight{animation:starTwinkle 4.5s ease-in-out infinite;}
+.shoot{opacity:0;animation:shootGlide 12s ease-out infinite;}
+.lk{opacity:0;animation:lakeShimmer 3.2s ease-in-out infinite;}
+.l0{animation-delay:0s;}.l1{animation-delay:-1.1s;}.l2{animation-delay:-2.2s;}
+.ff{animation-name:fireflyDrift;animation-timing-function:ease-in-out;animation-iteration-count:infinite;}
+.drip{opacity:0;animation-name:branchDrip;animation-timing-function:ease-in;animation-iteration-count:infinite;}
 .rain{animation-name:rainScroll;animation-timing-function:linear;animation-iteration-count:infinite;}
-.rFast{animation-duration:0.95s;}
-.rMid{animation-duration:1.55s;}
-.rSlow{animation-duration:2.4s;}
+.rFast{animation-duration:1.0s;}
+.rMid{animation-duration:1.6s;}
+.rSlow{animation-duration:2.5s;}
 .rip{transform-box:fill-box;transform-origin:center;animation-name:puddleRipple;animation-timing-function:ease-out;animation-iteration-count:infinite;}
-.shimmer{opacity:0;animation:cloudGlow 11s ease-in-out infinite;}
-.lamp{animation:lampPulse 3.6s ease-in-out infinite;}
+.shimmer{opacity:0;animation:cloudGlow 13s ease-in-out infinite;}
 ${starCss.join('\n')}
+${fireflyCss.join('\n')}
 ${rippleCss.join('\n')}
 @keyframes starTwinkle{
   0%,100%{opacity:.28;}
   50%{opacity:1;}
+}
+@keyframes shootGlide{
+  0%,72%{opacity:0;transform:translate(28px,-14px);}
+  75%{opacity:.95;transform:translate(0px,0px);}
+  81%{opacity:0;transform:translate(-72px,36px);}
+  100%{opacity:0;transform:translate(-72px,36px);}
+}
+@keyframes lakeShimmer{
+  0%,100%{opacity:.05;}
+  50%{opacity:.72;}
+}
+@keyframes fireflyDrift{
+  0%,100%{opacity:.2;transform:translate(0px,0px);}
+  35%{opacity:.95;transform:translate(4px,-5px);}
+  70%{opacity:.55;transform:translate(-3px,-2px);}
+}
+@keyframes branchDrip{
+  0%,62%{opacity:0;transform:translateY(0px);}
+  68%{opacity:.85;transform:translateY(4px);}
+  95%{opacity:.7;transform:translateY(115px);}
+  100%{opacity:0;transform:translateY(120px);}
 }
 @keyframes ropeLeftAnim{${ropeLeftKF.join('')}}
 @keyframes ropeRightAnim{${ropeRightKF.join('')}}
@@ -1300,36 +1422,36 @@ ${rippleCss.join('\n')}
 }
 @keyframes puddleRipple{
   0%{opacity:0;transform:scaleX(.2);}
-  25%{opacity:.85;transform:scaleX(.7);}
-  70%{opacity:.25;transform:scaleX(1.2);}
+  25%{opacity:.8;transform:scaleX(.7);}
+  70%{opacity:.22;transform:scaleX(1.2);}
   100%{opacity:0;transform:scaleX(1.4);}
 }
 @keyframes cloudGlow{
-  0%,68%,76%,100%{opacity:0;}
-  70%{opacity:.5;}
-  72%{opacity:.12;}
-  74%{opacity:.38;}
-}
-@keyframes lampPulse{
-  0%,100%{opacity:.86;}
-  50%{opacity:1;}
+  0%,70%,78%,100%{opacity:0;}
+  72%{opacity:.4;}
+  74%{opacity:.1;}
+  76%{opacity:.3;}
 }
 `;
 
   const body = `
 ${cardChrome({ width, height, palette, label, cmd })}
 <defs>
+  <rect id="c" width="${sq}" height="${sq}" rx="1.3"/>
   <clipPath id="sceneClip">
-    <rect x="${x0 - 4}" y="${y0 - 4}" width="${sceneW + 6.2}" height="${sceneH + 6.2}" rx="10"/>
+    <rect x="${x0 - 4}" y="${y0 - 4}" width="${sceneW + 6.6}" height="${sceneH + 6.6}" rx="10"/>
   </clipPath>
 </defs>
-<rect x="${x0 - 5}" y="${y0 - 5}" width="${sceneW + 8.2}" height="${sceneH + 8.2}" rx="11" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
+<rect x="${x0 - 5}" y="${y0 - 5}" width="${sceneW + 8.6}" height="${sceneH + 8.6}" rx="11" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
 <g clip-path="url(#sceneClip)">
-  <g>${baseRects.join('')}</g>
+  <g>${baseUses.join('')}</g>
+  <g>${lakePulseSvg}</g>
   <g>${starSvg.join('')}</g>
-  <g class="shimmer">${shimmerRects}</g>
+  ${shootingStar}
+  <g class="shimmer">${shimmerUses}</g>
   ${rainBack}
   <g>${rippleSvg.join('')}</g>
+  <g>${dripSvg}</g>
   <g class="swShadow">${shadowRects.join('')}</g>
   <g class="ropeL">${ropeLeftRects.join('')}</g>
   <g class="ropeR">${ropeRightRects.join('')}</g>
@@ -1337,6 +1459,7 @@ ${cardChrome({ width, height, palette, label, cmd })}
     ${seatRects.join('')}
     <g class="seatGlow">${seatGlowRects.join('')}</g>
   </g>
+  <g>${fireflySvg.join('')}</g>
   ${rainMid}
   ${rainFront}
 </g>
@@ -1348,7 +1471,7 @@ ${cardChrome({ width, height, palette, label, cmd })}
     fontCss,
     extraCss,
     body,
-    title: 'Rainy Night — 3D Forward/Backward Swing Mosaic',
+    title: 'Starry Rainy Night — Moonlit Hilltop Swing Mosaic',
   });
 }
 
