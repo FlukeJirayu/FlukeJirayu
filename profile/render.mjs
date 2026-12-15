@@ -1964,31 +1964,13 @@ function buildCoastalCyclePanel(palette, mode, panelX, panelY, panelW, panelH) {
     `<rect x="${handleX - 4}" y="${handleY}" width="9" height="3.4" rx="1.1" fill="${frameCol}"/>` +
     `<rect x="${handleX + 4}" y="${handleY + 3}" width="4.2" height="3.6" rx="1.1" fill="${isDark ? '#E0F2FE' : '#2563EB'}"/>`;
 
-  // Rider silhouette (relaxed coastal cruising posture, leaning slightly forward to handlebars)
-  const hipX = seatPostX - 1;
-  const hipY = seatPostY - 5;
-  const shoulderX = seatPostX + 12;
-  const shoulderY = seatPostY - 21;
-  const headX = shoulderX + 4;
-  const headY = shoulderY - 9;
-
-  const riderSvg =
-    // Torso
-    pixelLine(hipX, hipY, shoulderX, shoulderY, 5, 5.4, riderCol) +
-    // Arm reaching to handlebars
-    pixelLine(shoulderX + 1, shoulderY + 2, handleX, handleY + 1, 5, 3.8, riderCol) +
-    // Head + breezy hair pixels
-    `<rect x="${headX - 4}" y="${headY - 4}" width="8.5" height="8.5" rx="2.6" fill="${riderCol}"/>` +
-    `<rect x="${headX - 7.5}" y="${headY - 3.5}" width="4.5" height="4" rx="1.2" fill="${riderCol}"/>` +
-    // Fluttering scarf trailing behind neck in the sea breeze!
-    `<g class="cyScarf" style="transform-origin:${shoulderX - 1}px ${shoulderY - 1}px;">
-      <rect x="${shoulderX - 7}" y="${shoulderY - 2}" width="6.5" height="3.6" rx="1.1" fill="${scarfCol}"/>
-      <rect x="${shoulderX - 13.5}" y="${shoulderY - 3.2}" width="6" height="3.4" rx="1.1" fill="${scarfCol}" opacity="0.9"/>
-      <rect x="${shoulderX - 19.5}" y="${shoulderY - 1.8}" width="5.5" height="3.0" rx="1" fill="${scarfCol}" opacity="0.72"/>
-    </g>` +
-    // Pedaling legs (back leg + front leg bobbing alternately)
-    `<g class="cyLegB">${pixelLine(hipX + 1, hipY + 2, bbX + 4, bbY - 4, 5, 4.0, spokeCol)}</g>` +
-    `<g class="cyLegA">${pixelLine(hipX + 1, hipY + 2, bbX - 1, bbY + 3, 5, 4.2, riderCol)}</g>`;
+  // Spinning crankset / pedals at bottom bracket (bicycle-only, no rider!)
+  const crankSvg = `<g class="cyWheel" style="transform-origin:${bbX}px ${bbY}px;">
+    <rect x="${bbX - 1.2}" y="${bbY - 7.5}" width="2.4" height="15" rx="0.9" fill="${spokeCol}"/>
+    <rect x="${bbX - 2.6}" y="${bbY - 8.5}" width="5.2" height="2.6" rx="0.9" fill="${frameCol}"/>
+    <rect x="${bbX - 2.6}" y="${bbY + 5.9}" width="5.2" height="2.6" rx="0.9" fill="${frameCol}"/>
+    <rect x="${bbX - 2.4}" y="${bbY - 2.4}" width="4.8" height="4.8" rx="1.4" fill="${frameCol}"/>
+  </g>`;
 
   // Bike ground shadow on road
   const bikeShadow = `<rect x="${rearWX - 12}" y="${wheelY + 13}" width="74" height="4.2" rx="2" fill="${isDark ? '#050911' : palette.portrait[4]}" opacity="0.45"/>`;
@@ -2004,9 +1986,6 @@ ${portraitCss}
 .cyRoad{animation:cyScroll ${1.6}s linear infinite;}
 .cyWheel{animation:cySpin 0.72s linear infinite;}
 .cyBike{animation:cyBounce 0.72s ease-in-out infinite;}
-.cyScarf{animation:cyFlutter 1.1s ease-in-out infinite;}
-.cyLegA{animation:cyPedalA 0.72s ease-in-out infinite;}
-.cyLegB{animation:cyPedalB 0.72s ease-in-out infinite;}
 .cySea{opacity:0;animation:cyShimmer 3.0s ease-in-out infinite;}
 .ck0{animation-delay:0s;}.ck1{animation-delay:-1s;}.ck2{animation-delay:-2s;}
 .cyStar{animation:cyShimmer 3.4s ease-in-out infinite;}
@@ -2016,10 +1995,7 @@ ${portraitCss}
 .cg0{animation-delay:0s;}.cg1{animation-delay:-2.5s;}.cg2{animation-delay:-5.5s;}
 @keyframes cyScroll{0%{transform:translateX(0px);}100%{transform:translateX(-${sceneW}px);}}
 @keyframes cySpin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
-@keyframes cyBounce{0%,100%{transform:translateY(0px);}50%{transform:translateY(-1.6px);}}
-@keyframes cyFlutter{0%,100%{transform:rotate(-5deg) translateY(0px);}50%{transform:rotate(6deg) translateY(-1.5px);}}
-@keyframes cyPedalA{0%,100%{transform:translate(0px,0px);}50%{transform:translate(2.5px,-4.5px);}}
-@keyframes cyPedalB{0%,100%{transform:translate(2.5px,-4.5px);}50%{transform:translate(0px,0px);}}
+@keyframes cyBounce{0%,100%{transform:translateY(0px);}50%{transform:translateY(-1.4px);}}
 @keyframes cyShimmer{0%,100%{opacity:.2;}50%{opacity:.95;}}
 @keyframes cyGlide{0%,100%{transform:translate(0px,0px);}50%{transform:translate(-18px,-5px);}}
 `;
@@ -2049,7 +2025,7 @@ ${portraitCss}
     ${buildWheel(rearWX, wheelY, 'w1')}
     ${buildWheel(frontWX, wheelY, 'w2')}
     ${frameSvg}
-    ${riderSvg}
+    ${crankSvg}
   </g>
 </g>`;
 
