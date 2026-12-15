@@ -855,11 +855,10 @@ async function renderRainySwingCard(config, mode, fonts) {
         if (horizonFactor * (0.45 + 0.55 * centerGlow) > 0.45) val = 1;
       }
 
-      // Layered rain clouds high in the sky
-      const inCloud1 = Math.hypot((c - 21) / 10, (r - 2.0) / 2.1) < 1;
-      const inCloud2 = Math.hypot((c - 14) / 6.5, (r - 2.8) / 1.7) < 1;
-      const inCloud3 = Math.hypot((c - 32) / 8.5, (r - 1.7) / 1.9) < 1;
-      if (inCloud1 || inCloud2 || inCloud3) {
+      // Lighter drifting rain clouds so stars & moon breathe cleanly
+      const inCloud1 = Math.hypot((c - 22) / 7.5, (r - 1.6) / 1.5) < 1;
+      const inCloud2 = Math.hypot((c - 16) / 4.8, (r - 2.2) / 1.3) < 1;
+      if (inCloud1 || inCloud2) {
         val = Math.max(val, r <= 1 ? 2 : 1);
         cloudCells.push([r, c]);
       }
@@ -1028,8 +1027,66 @@ async function renderRainySwingCard(config, mode, fonts) {
     })
     .join('');
 
+  // Twinkling pixel stars scattered across open night sky cells
+  const starCandidates = [
+    [1, 2, true],
+    [1, 13, true],
+    [2, 17, false],
+    [3, 13, false],
+    [4, 16, false],
+    [4, 21, false],
+    [5, 2, false],
+    [5, 14, false],
+    [6, 17, true],
+    [7, 4, false],
+    [7, 22, false],
+    [8, 16, false],
+    [8, 25, false],
+    [8, 38, true],
+    [8, 45, false],
+    [9, 3, false],
+    [9, 32, false],
+    [9, 41, false],
+    [10, 29, false],
+    [10, 46, true],
+    [11, 41, false],
+    [12, 3, false],
+  ];
+  const starSvg = [];
+  const starCss = [];
+  const starBright = isDark ? '#F0F9FF' : '#1D4ED8';
+  const starSoft = isDark ? '#93D5FF' : '#3B82F6';
+
+  starCandidates.forEach(([r, c, isHero], idx) => {
+    const cellVal = grid[r]?.[c];
+    if (cellVal !== 0 && !(r <= 3 && c <= 14 && cellVal === 1)) return;
+    const sx = +(x0 + c * pitch).toFixed(1);
+    const sy = +(y0 + r * pitch).toFixed(1);
+    const dur = (2.8 + (idx % 4) * 0.8).toFixed(2);
+    const delay = -(seededRand(idx * 31 + 17) * Number(dur)).toFixed(2);
+    const cls = `st${idx}`;
+    starCss.push(`.${cls}{animation-duration:${dur}s;animation-delay:${delay}s;}`);
+    if (isHero) {
+      // Hero twinkling pixel star with delicate 4-point pixel sparkle cross
+      starSvg.push(
+        `<g class="star ${cls}">
+          <rect x="${sx}" y="${sy}" width="${sq}" height="${sq}" rx="1.7" fill="${starSoft}" opacity="0.4"/>
+          <rect x="${(sx + 1.4).toFixed(1)}" y="${(sy + 1.4).toFixed(1)}" width="4.4" height="4.4" rx="1.2" fill="${starBright}"/>
+          <rect x="${(sx + 2.4).toFixed(1)}" y="${(sy - 3.0).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
+          <rect x="${(sx + 2.4).toFixed(1)}" y="${(sy + 7.8).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
+          <rect x="${(sx - 3.0).toFixed(1)}" y="${(sy + 2.4).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
+          <rect x="${(sx + 7.8).toFixed(1)}" y="${(sy + 2.4).toFixed(1)}" width="2.4" height="2.4" rx="0.7" fill="${starSoft}" opacity="0.65"/>
+        </g>`
+      );
+    } else {
+      starSvg.push(
+        `<rect class="star ${cls}" x="${(sx + 1.6).toFixed(1)}" y="${(sy + 1.6).toFixed(1)}" width="4" height="4" rx="1.1" fill="${starSoft}"/>`
+      );
+    }
+  });
+
   // =========================================================================
-  // 3D PERSPECTIVE FORWARD-BACKWARD SWING (harmonic projection, ropes locked)
+  // 3D PERSPECTIVE FORWARD-BACKWARD SWING (gentle calm harmonic motion)
   // =========================================================================
   // Pivot on row 6 overhanging branch
   const centerCol = 31;
@@ -1046,14 +1103,13 @@ async function renderRainySwingCard(config, mode, fonts) {
   const W = halfSpanCols * pitch; // 36px
   const L = (seatRestRow - branchRow) * pitch; // 108px
 
-  // Generate 17 smooth harmonic keyframes over a 4.2s forward-backward swing cycle
-  // theta(t) = -maxTheta * cos(2*pi*t):
-  //   t=0.00 / 1.00 -> Backward peak (-maxTheta: far, small, high, misty)
-  //   t=0.25 / 0.75 -> Bottom center (0: normal size, lowest drop)
-  //   t=0.50        -> Forward peak (+maxTheta: close to camera, BIG, bright!)
-  const maxTheta = 0.7; // ~40 degrees forward & backward!
-  const camDist = 210; // Camera distance for dramatic, unmistakable 3D foreshortening
-  const camY = 98; // Camera looking down the wet park path toward the swing
+  // Gentle lofi forward-backward swing over 5.8s:
+  //   t=0.00 / 1.00 -> Soft backward sway (0.87x, gently misty)
+  //   t=0.25 / 0.75 -> Bottom center (1.00x)
+  //   t=0.50        -> Soft forward sway (1.17x, gently brighter)
+  const maxTheta = 0.36; // Gentle ~20° calm sway
+  const camDist = 270; // Soft, natural perspective foreshortening
+  const camY = 98;
 
   const ropeLeftKF = [];
   const ropeRightKF = [];
@@ -1065,30 +1121,26 @@ async function renderRainySwingCard(config, mode, fonts) {
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const pct = +(t * 100).toFixed(2);
-    const theta = -maxTheta * Math.cos(2 * Math.PI * t); // -max -> 0 -> +max -> 0 -> -max
+    const theta = -maxTheta * Math.cos(2 * Math.PI * t);
 
-    // True 3D pendulum coordinates relative to branch pivot
-    const y3d = L * Math.cos(theta); // vertical drop below branch (shorter at both peaks!)
-    const z3d = L * Math.sin(theta); // + toward viewer, - away into mist
+    const y3d = L * Math.cos(theta);
+    const z3d = L * Math.sin(theta);
 
-    // Perspective projection onto 2D screen
-    const scale = camDist / (camDist - z3d); // ~0.72 backward -> 1.00 center -> ~1.40 forward!
-    const yScreen = camY + (y3d - camY) * scale; // projected drop below branch
+    const scale = camDist / (camDist - z3d); // ~0.876 back -> 1.00 center -> ~1.164 front
+    const yScreen = camY + (y3d - camY) * scale;
     const sy = yScreen / L;
-    const dx = W * (1 - scale); // horizontal shift of left rope bottom to meet scaled seat edge
+    const dx = W * (1 - scale);
     const skewDeg = (Math.atan(dx / Math.max(20, yScreen)) * 180) / Math.PI;
-    const seatDy = yScreen - L; // offset from resting seat Y
+    const seatDy = yScreen - L;
 
-    // Depth atmosphere: dimmer & softer in back mist, bright & crisp in foreground
-    const depthNorm = (Math.sin(theta) / Math.sin(maxTheta) + 1) / 2; // 0=back, 0.5=mid, 1=front
-    const seatOpacity = +(0.52 + depthNorm * 0.48).toFixed(2);
-    const ropeOpacity = +(0.45 + depthNorm * 0.55).toFixed(2);
-    const frontGlow = +(Math.max(0, (depthNorm - 0.35) / 0.65)).toFixed(2);
+    const depthNorm = (Math.sin(theta) / Math.sin(maxTheta) + 1) / 2;
+    const seatOpacity = +(0.7 + depthNorm * 0.3).toFixed(2);
+    const ropeOpacity = +(0.62 + depthNorm * 0.38).toFixed(2);
+    const frontGlow = +(Math.max(0, (depthNorm - 0.4) / 0.6) * 0.85).toFixed(2);
 
-    // Ground shadow moves backward (up toward horizon) when away, forward (down toward viewer) when close
-    const shDy = +(Math.sin(theta) * 24).toFixed(1);
-    const shScaleX = +(0.62 + depthNorm * 0.68).toFixed(3);
-    const shOpacity = +(0.22 + (1 - Math.abs(depthNorm - 0.5) * 1.1) * 0.35).toFixed(2);
+    const shDy = +(Math.sin(theta) * 14).toFixed(1);
+    const shScaleX = +(0.82 + depthNorm * 0.34).toFixed(3);
+    const shOpacity = +(0.24 + (1 - Math.abs(depthNorm - 0.5) * 0.7) * 0.28).toFixed(2);
 
     ropeLeftKF.push(
       `${pct}%{transform:skewX(${skewDeg.toFixed(2)}deg) scaleY(${sy.toFixed(3)});opacity:${ropeOpacity};}`
@@ -1215,13 +1267,15 @@ async function renderRainySwingCard(config, mode, fonts) {
     );
   });
 
-  const swingDur = '4.2s';
+  const swingDur = '5.8s';
   const extraCss = `
+.swing{transform-origin:${centerX}px ${pivotY}px;}
 .ropeL{transform-origin:${leftAnchorX}px ${pivotY}px;animation:ropeLeftAnim ${swingDur} linear infinite;}
 .ropeR{transform-origin:${rightAnchorX}px ${pivotY}px;animation:ropeRightAnim ${swingDur} linear infinite;}
 .seat{transform-origin:${centerX}px ${seatRestY}px;animation:seatAnim ${swingDur} linear infinite;}
 .seatGlow{animation:glowAnim ${swingDur} linear infinite;}
 .swShadow{transform-origin:${centerX}px ${shadowY}px;animation:shadowAnim ${swingDur} linear infinite;}
+.star{animation-name:starTwinkle;animation-timing-function:ease-in-out;animation-iteration-count:infinite;}
 .rain{animation-name:rainScroll;animation-timing-function:linear;animation-iteration-count:infinite;}
 .rFast{animation-duration:0.95s;}
 .rMid{animation-duration:1.55s;}
@@ -1229,7 +1283,12 @@ async function renderRainySwingCard(config, mode, fonts) {
 .rip{transform-box:fill-box;transform-origin:center;animation-name:puddleRipple;animation-timing-function:ease-out;animation-iteration-count:infinite;}
 .shimmer{opacity:0;animation:cloudGlow 11s ease-in-out infinite;}
 .lamp{animation:lampPulse 3.6s ease-in-out infinite;}
+${starCss.join('\n')}
 ${rippleCss.join('\n')}
+@keyframes starTwinkle{
+  0%,100%{opacity:.28;}
+  50%{opacity:1;}
+}
 @keyframes ropeLeftAnim{${ropeLeftKF.join('')}}
 @keyframes ropeRightAnim{${ropeRightKF.join('')}}
 @keyframes seatAnim{${seatKF.join('')}}
@@ -1267,6 +1326,7 @@ ${cardChrome({ width, height, palette, label, cmd })}
 <rect x="${x0 - 5}" y="${y0 - 5}" width="${sceneW + 8.2}" height="${sceneH + 8.2}" rx="11" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
 <g clip-path="url(#sceneClip)">
   <g>${baseRects.join('')}</g>
+  <g>${starSvg.join('')}</g>
   <g class="shimmer">${shimmerRects}</g>
   ${rainBack}
   <g>${rippleSvg.join('')}</g>
