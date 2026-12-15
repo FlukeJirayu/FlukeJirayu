@@ -1,7 +1,7 @@
 {
   "username": "FlukeJirayu",
   "headerName": "FALUKKK",
-  "role": "Full-Stack & AI Developer at NECTEC",
+  "role": "AI Agent & Full-Stack Developer at NECTEC",
   "location": "Pathum Thani, Thailand",
   "website": "pathumma.in.th",
   "websiteUrl": "https://pathumma.in.th",
@@ -13,15 +13,15 @@
   },
   "about": [
     {
-      "message": "building AI & full-stack systems at NECTEC — pathumma.in.th",
+      "message": "building AI agents & Python systems at NECTEC — pathumma.in.th",
       "date": "today"
     },
     {
-      "message": "developing Pathumma AI workflows & intelligent document tools",
+      "message": "orchestrating multi-agent workflows, MCP tools & Pathumma AI",
       "date": "this week"
     },
     {
-      "message": "shipping production web apps with TypeScript, React & Python",
+      "message": "shipping Python LLM backends, RAG pipelines & full-stack apps",
       "date": "last month"
     },
     {
@@ -30,21 +30,21 @@
     }
   ],
   "stack": [
+    { "name": "Python", "icon": "siPython" },
+    { "name": "LangGraph", "icon": "siLanggraph" },
+    { "name": "LangChain", "icon": "siLangchain" },
+    { "name": "MCP", "icon": "siModelcontextprotocol" },
+    { "name": "FastAPI", "icon": "siFastapi" },
+    { "name": "Pydantic", "icon": "siPydantic" },
+    { "name": "PyTorch", "icon": "siPytorch" },
+    { "name": "Hugging Face", "icon": "siHuggingface" },
+    { "name": "Ollama", "icon": "siOllama" },
+    { "name": "uv", "icon": "siUv" },
+    { "name": "PostgreSQL", "icon": "siPostgresql" },
+    { "name": "Docker", "icon": "siDocker" },
     { "name": "TypeScript", "icon": "siTypescript" },
-    { "name": "JavaScript", "icon": "siJavascript" },
     { "name": "React", "icon": "siReact" },
     { "name": "Next.js", "icon": "siNextdotjs" },
-    { "name": "Node.js", "icon": "siNodedotjs" },
-    { "name": "Tailwind", "icon": "siTailwindcss" },
-    { "name": "Vite", "icon": "siVite" },
-    { "name": "PostgreSQL", "icon": "siPostgresql" },
-    { "name": "Python", "icon": "siPython" },
-    { "name": "PyTorch", "icon": "siPytorch" },
-    { "name": "FastAPI", "icon": "siFastapi" },
-    { "name": "Hugging Face", "icon": "siHuggingface" },
-    { "name": "LangChain", "icon": "siLangchain" },
-    { "name": "Docker", "icon": "siDocker" },
-    { "name": "Linux", "icon": "siLinux" },
     { "name": "Git", "icon": "siGit" }
   ],
   "projects": [],

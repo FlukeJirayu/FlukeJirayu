@@ -1,5 +1,5 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/header-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/header-light.svg"><img alt="FALUKKK — Full-Stack &amp; AI Developer at NECTEC" src="./profile/cards/header-dark.svg" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/header-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/header-light.svg"><img alt="FALUKKK — AI Agent &amp; Full-Stack Developer at NECTEC" src="./profile/cards/header-dark.svg" width="100%"></picture>
 </p>
 
 <p align="center">
