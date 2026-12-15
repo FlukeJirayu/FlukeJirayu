@@ -47,6 +47,13 @@
     { "name": "Next.js", "icon": "siNextdotjs" },
     { "name": "Git", "icon": "siGit" }
   ],
+  "languages": [
+    { "name": "Python", "color": "#2563EB", "percent": 65 },
+    { "name": "TypeScript", "color": "#06B6D4", "percent": 20 },
+    { "name": "JavaScript", "color": "#F59E0B", "percent": 8 },
+    { "name": "SQL", "color": "#818CF8", "percent": 4 },
+    { "name": "Shell", "color": "#10B981", "percent": 3 }
+  ],
   "projects": [],
   "links": [],
   "theme": {

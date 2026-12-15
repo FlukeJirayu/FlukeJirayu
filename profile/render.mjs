@@ -824,7 +824,8 @@ async function renderLanguagesCard(config, data, mode, fonts) {
   const width = 630;
   const height = 350;
   const palette = config.theme[mode];
-  const rawLangs = data.languages ?? [];
+  const hasCustomLanguages = Array.isArray(config.languages) && config.languages.length > 0;
+  const rawLangs = hasCustomLanguages ? config.languages : data.languages ?? [];
 
   // Group into top 5 + Other if more than 6
   let displayLangs = [];
@@ -970,7 +971,7 @@ ${cardChrome({
   palette,
   label: 'languages',
   cmd: '100 squares · 1% each',
-  sampleBadge: data.isSample,
+  sampleBadge: !hasCustomLanguages && data.isSample,
 })}
 ${gridRects.join('\n')}
 ${legendItems}
