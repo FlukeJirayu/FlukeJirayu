@@ -100,7 +100,7 @@ function buildHtml(mode) {
     <div class="row full"><a href="https://pathumma.in.th" target="_blank" rel="noreferrer"><img src="/profile/cards/about-${suffix}.svg" alt="About" /></a></div>
     <div class="row full"><img src="/profile/cards/stack-${suffix}.svg" alt="Stack" /></div>
     <div class="row pair">
-      <img src="/profile/cards/stats-${suffix}.svg" alt="Stats" />
+      <img src="/profile/cards/scene-${suffix}.svg" alt="Rainy Night Swing" />
       <img src="/profile/cards/languages-${suffix}.svg" alt="Languages" />
     </div>
     <div class="row full"><img src="/profile/cards/streak-${suffix}.svg" alt="Streak" /></div>

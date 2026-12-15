@@ -819,6 +819,336 @@ ${towersSvg.join('\n')}
   });
 }
 
+// 4B. RAINY NIGHT + SWINGING SWING MOSAIC CARD (half width 630x350)
+async function renderRainySwingCard(config, mode, fonts) {
+  const width = 630;
+  const height = 350;
+  const palette = config.theme[mode];
+  const isDark = mode === 'dark';
+
+  const label = 'night';
+  const cmd = 'rainy night · swing';
+  const fontCss = await createFontCss(`${label} ${cmd}`, fonts.f400, fonts.f700);
+
+  const cols = 62;
+  const rows = 27;
+  const pitch = 9;
+  const sq = 7.2;
+  const x0 = 36;
+  const y0 = 76;
+  const sceneW = cols * pitch;
+  const sceneH = rows * pitch;
+
+  const grid = Array.from({ length: rows }, () => new Array(cols).fill(0));
+  const cloudCells = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      let val = 0;
+
+      // Subtle misty horizon atmosphere near ground
+      if (r >= 18 && r <= 22) {
+        const rnd = seededRand(r * 73 + c * 19 + 5);
+        if (r >= 21 || rnd > 0.72) val = 1;
+      }
+
+      // Layered rain clouds across upper sky
+      const inCloud1 = Math.hypot((c - 22) / 10, (r - 2.2) / 2.2) < 1;
+      const inCloud2 = Math.hypot((c - 15) / 6.5, (r - 2.9) / 1.8) < 1;
+      const inCloud3 = Math.hypot((c - 31) / 8.5, (r - 1.8) / 2.0) < 1;
+      if (inCloud1 || inCloud2 || inCloud3) {
+        val = Math.max(val, r <= 1 ? 2 : 1);
+        cloudCells.push([r, c]);
+      }
+
+      // Crescent moon (upper-left, clean separation from streetlamp)
+      const moonDist = Math.hypot(c - 6.5, r - 3.6);
+      const cutDist = Math.hypot(c - 8.2, r - 2.9);
+      if (moonDist < 5.4 && val < 2) {
+        val = Math.max(val, moonDist < 3.8 ? 2 : 1);
+      }
+      if (moonDist <= 2.65 && cutDist > 2.2) {
+        val = 'moon';
+      }
+
+      // Streetlamp warm-blue light cone (lamp post at c=12, lantern at c=15..16, r=11)
+      if (val !== 'moon' && r >= 11 && r <= 23) {
+        const dy = r - 10.8;
+        const coneHalfW = 1.5 + dy * 0.5;
+        const dx = Math.abs(c - 15.5);
+        if (dx < coneHalfW) {
+          const intensity = (1 - dx / coneHalfW) * (1 - dy / 15.5);
+          if (intensity > 0.44) val = Math.max(val, 3);
+          else if (intensity > 0.2) val = Math.max(val, 2);
+          else val = Math.max(val, 1);
+        }
+      }
+
+      // Wet ground & reflective rain puddles (rows 23..26)
+      if (r >= 23) {
+        const baseG = r === 23 ? 2 : 1;
+        val = typeof val === 'number' ? Math.max(val, baseG) : val;
+        // Streetlamp puddle reflection
+        if (r >= 24 && Math.abs(c - 15.5) <= 4.6 - (r - 24) * 1.0) {
+          const shimmer = seededRand(r * 41 + c * 17 + 11);
+          val = shimmer > 0.28 ? (r === 24 ? 4 : 3) : 2;
+        }
+        // Soft reflections under swing & moon
+        if (r >= 24 && Math.abs(c - 31) <= 6 && seededRand(r * 29 + c * 53) > 0.62) {
+          val = Math.max(typeof val === 'number' ? val : 0, 2);
+        }
+      }
+
+      // Streetlamp post, curved neck & lantern (c=11..16)
+      const isLampPost = c === 11 && r >= 10 && r <= 23;
+      const isLampBase = r === 23 && c >= 10 && c <= 12;
+      const isLampArm = r === 9 && c >= 11 && c <= 15;
+      const isLampCap = r === 10 && c >= 14 && c <= 16;
+      const isLampBulb = r === 11 && (c === 15 || c === 16);
+      if (isLampPost || isLampBase || isLampArm || isLampCap) {
+        val = isDark ? 4 : 5;
+      }
+      if (isLampBulb) {
+        val = 'lamp';
+      }
+
+      // Tree trunk on right (organic curve + grounded roots)
+      const trunkCenter = 51.8 + Math.sin((r - 8) * 0.17) * 0.7;
+      const trunkHalfW = r >= 21 ? 2.2 + (r - 20) * 0.65 : 1.85;
+      if (r >= 7 && r <= 23 && Math.abs(c - trunkCenter) <= trunkHalfW) {
+        const isRim = c <= trunkCenter - trunkHalfW + 1.05;
+        val = isDark ? (isRim ? 4 : 2) : isRim ? 5 : 6;
+      }
+
+      // Clean sturdy overhanging branch for the swing (row 7 across cols 23..51, thicker near trunk)
+      const isMainBranch = c >= 23 && c <= 51 && r === 7;
+      const isBranchJoin = c >= 43 && c <= 51 && r === 8;
+      const isBranchTip = c >= 21 && c <= 23 && r === 6;
+      if (isMainBranch || isBranchJoin || isBranchTip) {
+        val = isDark ? (r === 7 && c < 44 ? 4 : 3) : 6;
+      }
+
+      // Lush, cohesive pixel foliage canopy (top-right + gently framing over the branch)
+      const inLeaf1 = Math.hypot((c - 51) / 13.5, (r - 2.8) / 4.8) < 1;
+      const inLeaf2 = Math.hypot((c - 40) / 10.5, (r - 2.0) / 3.8) < 1;
+      const inLeaf3 = Math.hypot((c - 29) / 7.5, (r - 2.4) / 2.6) < 1;
+      const inLeaf4 = Math.hypot((c - 58.5) / 6.5, (r - 6.2) / 3.8) < 1;
+      const inLeaf5 = Math.hypot((c - 46) / 6.0, (r - 5.2) / 2.2) < 1;
+      if (inLeaf1 || inLeaf2 || inLeaf3 || inLeaf4 || inLeaf5) {
+        const leafTex = seededRand(r * 61 + c * 37 + 3);
+        if (leafTex > 0.08) {
+          const isLitEdge = c < 43 && r >= 3;
+          val = isDark
+            ? isLitEdge && leafTex > 0.5
+              ? 3
+              : leafTex > 0.78
+                ? 3
+                : 2
+            : leafTex > 0.7
+              ? 5
+              : 6;
+        }
+      }
+
+      grid[r][c] = val;
+    }
+  }
+
+  // Render base 62x27 mosaic grid
+  const baseRects = [];
+  const moonColor = isDark ? '#BAE6FD' : '#FFFFFF';
+  const lampColor = isDark ? '#E0F2FE' : '#FFFFFF';
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const v = grid[r][c];
+      const x = (x0 + c * pitch).toFixed(1);
+      const y = (y0 + r * pitch).toFixed(1);
+      if (v === 'moon') {
+        baseRects.push(
+          `<rect class="moon" x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${moonColor}"${isDark ? '' : ` stroke="${palette.squares[2]}" stroke-width="0.8"`}/>`
+        );
+      } else if (v === 'lamp') {
+        baseRects.push(
+          `<rect class="lamp" x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${lampColor}"${isDark ? '' : ` stroke="${palette.accent}" stroke-width="0.9"`}/>`
+        );
+      } else {
+        baseRects.push(
+          `<rect x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${palette.portrait[v]}"/>`
+        );
+      }
+    }
+  }
+
+  // Subtle cloud lightning shimmer overlay
+  const shimmerRects = cloudCells
+    .filter(([r, c]) => seededRand(r * 13 + c * 29) > 0.55)
+    .map(([r, c]) => {
+      const x = (x0 + c * pitch).toFixed(1);
+      const y = (y0 + r * pitch).toFixed(1);
+      return `<rect x="${x}" y="${y}" width="${sq}" height="${sq}" rx="1.7" fill="${palette.squares[3]}"/>`;
+    })
+    .join('');
+
+  // Swinging swing pivoting cleanly on row 7 branch (center col 31.5)
+  const pivotX = +(x0 + 31.5 * pitch + sq / 2).toFixed(1);
+  const pivotY = +(y0 + 7 * pitch + sq / 2).toFixed(1);
+
+  const ropeLeftX = +(x0 + 28 * pitch + 1.5).toFixed(1);
+  const ropeRightX = +(x0 + 35 * pitch + 1.5).toFixed(1);
+  const ropeColor = isDark ? palette.portrait[4] : palette.portrait[5];
+  const seatMainColor = palette.portrait[6];
+  const seatEdgeColor = isDark ? palette.portrait[5] : palette.portrait[4];
+
+  const swingParts = [];
+  // Two pixel-chain ropes (rows 7..18)
+  for (let r = 7; r <= 18; r++) {
+    const ry = +(y0 + r * pitch + 1.5).toFixed(1);
+    swingParts.push(
+      `<rect x="${ropeLeftX}" y="${ry}" width="4.2" height="4.2" rx="1.2" fill="${ropeColor}"/>`
+    );
+    swingParts.push(
+      `<rect x="${ropeRightX}" y="${ry}" width="4.2" height="4.2" rx="1.2" fill="${ropeColor}"/>`
+    );
+  }
+  // Swing seat (cols 27..36 at row 19)
+  for (let c = 27; c <= 36; c++) {
+    const sx = +(x0 + c * pitch).toFixed(1);
+    const sy = +(y0 + 19 * pitch).toFixed(1);
+    const col = c === 27 || c === 36 ? seatEdgeColor : seatMainColor;
+    swingParts.push(
+      `<rect x="${sx}" y="${sy}" width="${sq}" height="${sq}" rx="1.7" fill="${col}"/>`
+    );
+  }
+  // Subtle underside thickness on swing seat
+  for (let c = 28; c <= 35; c++) {
+    const sx = +(x0 + c * pitch + 1.1).toFixed(1);
+    const sy = +(y0 + 19 * pitch + 8.1).toFixed(1);
+    swingParts.push(
+      `<rect x="${sx}" y="${sy}" width="5" height="2.4" rx="1" fill="${seatEdgeColor}" opacity="0.65"/>`
+    );
+  }
+
+  // Seamless tiled pixel-rain layers (visible both in static resting state and smooth infinite fall)
+  const rainDriftX = 32;
+  function buildRainLayer(count, seedOffset, color, opacity, cls) {
+    const items = [];
+    for (let i = 0; i < count; i++) {
+      const rx = +(x0 - 12 + seededRand(i * 23 + seedOffset) * (sceneW + 52)).toFixed(1);
+      const ry = +(y0 + seededRand(i * 47 + seedOffset + 7) * sceneH).toFixed(1);
+      // Draw drop in primary tile AND wrapped tile above-right for seamless infinite scroll
+      for (const [ox, oy] of [
+        [0, 0],
+        [rainDriftX, -sceneH],
+      ]) {
+        const dx = +(rx + ox).toFixed(1);
+        const dy = +(ry + oy).toFixed(1);
+        items.push(
+          `<rect x="${dx}" y="${dy}" width="3.2" height="3.2" rx="0.9" fill="${color}" opacity="0.45"/>` +
+            `<rect x="${(dx - 0.9).toFixed(1)}" y="${(dy + 4.4).toFixed(1)}" width="3.4" height="7.2" rx="1.1" fill="${color}"/>`
+        );
+      }
+    }
+    return `<g class="rain ${cls}" opacity="${opacity}">${items.join('')}</g>`;
+  }
+
+  const rainLayers = [
+    buildRainLayer(16, 101, isDark ? '#3B82F6' : '#60A5FA', 0.45, 'rSlow'),
+    buildRainLayer(14, 211, isDark ? '#60A5FA' : '#3B82F6', 0.68, 'rMid'),
+    buildRainLayer(12, 307, isDark ? '#93D5FF' : '#1D4ED8', 0.88, 'rFast'),
+  ].join('\n');
+
+  // Delicate puddle splash ripples on rows 24..25
+  const ripplePoints = [
+    [24, 15, 1.9, -0.3],
+    [25, 24, 2.3, -1.1],
+    [24, 31, 1.7, -0.8],
+    [25, 39, 2.4, -1.6],
+    [24, 45, 2.1, -0.5],
+    [25, 8, 2.2, -1.3],
+    [24, 57, 2.0, -0.9],
+  ];
+  const rippleSvg = [];
+  const rippleCss = [];
+  const rippleCol = isDark ? palette.portrait[5] : palette.portrait[4];
+
+  ripplePoints.forEach(([r, c, dur, delay], idx) => {
+    const cx = +(x0 + c * pitch).toFixed(1);
+    const cy = +(y0 + r * pitch + 2.2).toFixed(1);
+    const cls = `rp${idx}`;
+    rippleCss.push(`.${cls}{animation-duration:${dur}s;animation-delay:${delay}s;}`);
+    rippleSvg.push(
+      `<g class="rip ${cls}">
+        <rect x="${(cx - pitch).toFixed(1)}" y="${cy}" width="${sq}" height="3.2" rx="1.4" fill="${rippleCol}"/>
+        <rect x="${cx}" y="${cy}" width="${sq}" height="3.2" rx="1.4" fill="${rippleCol}"/>
+        <rect x="${(cx + pitch).toFixed(1)}" y="${cy}" width="${sq}" height="3.2" rx="1.4" fill="${rippleCol}"/>
+      </g>`
+    );
+  });
+
+  const extraCss = `
+.swing{transform-origin:${pivotX}px ${pivotY}px;animation:swingPendulum 4.6s ease-in-out infinite;}
+.rain{animation-name:rainScroll;animation-timing-function:linear;animation-iteration-count:infinite;}
+.rFast{animation-duration:1.15s;}
+.rMid{animation-duration:1.65s;}
+.rSlow{animation-duration:2.3s;}
+.rip{transform-box:fill-box;transform-origin:center;animation-name:puddleRipple;animation-timing-function:ease-out;animation-iteration-count:infinite;}
+.shimmer{opacity:0;animation:cloudGlow 11s ease-in-out infinite;}
+.lamp{animation:lampPulse 3.6s ease-in-out infinite;}
+${rippleCss.join('\n')}
+@keyframes swingPendulum{
+  0%,100%{transform:rotate(-11.5deg);}
+  50%{transform:rotate(11.5deg);}
+}
+@keyframes rainScroll{
+  0%{transform:translate(0px,0px);}
+  100%{transform:translate(-${rainDriftX}px,${sceneH}px);}
+}
+@keyframes puddleRipple{
+  0%{opacity:0;transform:scaleX(.2);}
+  25%{opacity:.85;transform:scaleX(.7);}
+  70%{opacity:.25;transform:scaleX(1.2);}
+  100%{opacity:0;transform:scaleX(1.4);}
+}
+@keyframes cloudGlow{
+  0%,68%,76%,100%{opacity:0;}
+  70%{opacity:.5;}
+  72%{opacity:.12;}
+  74%{opacity:.38;}
+}
+@keyframes lampPulse{
+  0%,100%{opacity:.86;}
+  50%{opacity:1;}
+}
+`;
+
+  const body = `
+${cardChrome({ width, height, palette, label, cmd })}
+<defs>
+  <clipPath id="sceneClip">
+    <rect x="${x0 - 4}" y="${y0 - 4}" width="${sceneW + 6.2}" height="${sceneH + 6.2}" rx="10"/>
+  </clipPath>
+</defs>
+<rect x="${x0 - 5}" y="${y0 - 5}" width="${sceneW + 8.2}" height="${sceneH + 8.2}" rx="11" fill="${palette.surface}" stroke="${palette.border}" stroke-width="1"/>
+<g clip-path="url(#sceneClip)">
+  <g>${baseRects.join('')}</g>
+  <g class="shimmer">${shimmerRects}</g>
+  <g>${rippleSvg.join('')}</g>
+  <g class="swing">${swingParts.join('')}</g>
+  ${rainLayers}
+</g>
+`;
+
+  return wrapSvg({
+    width,
+    height,
+    fontCss,
+    extraCss,
+    body,
+    title: 'Rainy Night — Swinging Swing Mosaic',
+  });
+}
+
 // 5. LANGUAGES CARD (half width 630x350, 10x10 = 100 squares)
 async function renderLanguagesCard(config, data, mode, fonts) {
   const width = 630;
@@ -1355,7 +1685,7 @@ function buildReadme(config, hashes = {}) {
 
   lines.push(`<p align="center">`);
   lines.push(
-    `  ${pictureTag({ name: 'stats', alt: 'GitHub stats', width: '49%', hashes })} ${pictureTag({ name: 'languages', alt: 'Top languages', width: '49%', hashes })}`
+    `  ${pictureTag({ name: 'scene', alt: 'Rainy night swinging swing mosaic', width: '49%', hashes })} ${pictureTag({ name: 'languages', alt: 'Top languages', width: '49%', hashes })}`
   );
   lines.push(`</p>`);
   lines.push('');
@@ -1441,7 +1771,7 @@ async function main() {
       ['header', await renderHeaderCard(config, mode, avatarGrid, fonts)],
       ['about', await renderAboutCard(config, mode, fonts)],
       ['stack', await renderStackCard(config, mode, fonts)],
-      ['stats', await renderStatsCard(config, data, mode, fonts)],
+      ['scene', await renderRainySwingCard(config, mode, fonts)],
       ['languages', await renderLanguagesCard(config, data, mode, fonts)],
       ['streak', await renderStreakCard(config, data, mode, fonts)],
       ['footer', await renderFooterCard(config, mode, fonts)],
