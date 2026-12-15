@@ -1322,15 +1322,17 @@ ${iconMarkup}
   return wrapSvg({ width, height, fontCss, extraCss: '', body, title: link.label });
 }
 
-function pictureTag({ name, alt, width = '100%', href = null }) {
-  const pic = `<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/${name}-dark.svg"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/${name}-light.svg"><img alt="${escXml(alt)}" src="./profile/cards/${name}-dark.svg" width="${width}"></picture>`;
+function pictureTag({ name, alt, width = '100%', href = null, hashes = {} }) {
+  const dv = hashes[`${name}-dark.svg`] ? `?v=${hashes[`${name}-dark.svg`]}` : '';
+  const lv = hashes[`${name}-light.svg`] ? `?v=${hashes[`${name}-light.svg`]}` : '';
+  const pic = `<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/cards/${name}-dark.svg${dv}"><source media="(prefers-color-scheme: light)" srcset="./profile/cards/${name}-light.svg${lv}"><img alt="${escXml(alt)}" src="./profile/cards/${name}-dark.svg${dv}" width="${width}"></picture>`;
   return href ? `<a href="${escXml(href)}">${pic}</a>` : pic;
 }
 
-function buildReadme(config) {
+function buildReadme(config, hashes = {}) {
   const lines = [];
   lines.push(`<p align="center">`);
-  lines.push(`  ${pictureTag({ name: 'header', alt: `${config.headerName} — ${config.role}` })}`);
+  lines.push(`  ${pictureTag({ name: 'header', alt: `${config.headerName} — ${config.role}`, hashes })}`);
   lines.push(`</p>`);
   lines.push('');
 
@@ -1340,40 +1342,41 @@ function buildReadme(config) {
       name: 'about',
       alt: `About ${config.headerName} (git log)`,
       href: config.websiteUrl || null,
+      hashes,
     })}`
   );
   lines.push(`</p>`);
   lines.push('');
 
   lines.push(`<p align="center">`);
-  lines.push(`  ${pictureTag({ name: 'stack', alt: 'Tech stack' })}`);
+  lines.push(`  ${pictureTag({ name: 'stack', alt: 'Tech stack', hashes })}`);
   lines.push(`</p>`);
   lines.push('');
 
   lines.push(`<p align="center">`);
   lines.push(
-    `  ${pictureTag({ name: 'stats', alt: 'GitHub stats', width: '49%' })} ${pictureTag({ name: 'languages', alt: 'Top languages', width: '49%' })}`
+    `  ${pictureTag({ name: 'stats', alt: 'GitHub stats', width: '49%', hashes })} ${pictureTag({ name: 'languages', alt: 'Top languages', width: '49%', hashes })}`
   );
   lines.push(`</p>`);
   lines.push('');
 
   lines.push(`<p align="center">`);
-  lines.push(`  ${pictureTag({ name: 'streak', alt: 'Contribution streak graph' })}`);
+  lines.push(`  ${pictureTag({ name: 'streak', alt: 'Contribution streak graph', hashes })}`);
   lines.push(`</p>`);
   lines.push('');
 
   if (config.projects?.length) {
     lines.push(`<p align="center">`);
-    lines.push(`  ${pictureTag({ name: 'projects-heading', alt: 'Featured projects' })}`);
+    lines.push(`  ${pictureTag({ name: 'projects-heading', alt: 'Featured projects', hashes })}`);
     lines.push(`</p>`);
     lines.push('');
     for (let i = 0; i < config.projects.length; i += 2) {
       const a = config.projects[i];
       const b = config.projects[i + 1];
       lines.push(`<p align="center">`);
-      const p1 = pictureTag({ name: `project-${i}`, alt: a.name, width: '49%', href: a.url });
+      const p1 = pictureTag({ name: `project-${i}`, alt: a.name, width: '49%', href: a.url, hashes });
       const p2 = b
-        ? ` ${pictureTag({ name: `project-${i + 1}`, alt: b.name, width: '49%', href: b.url })}`
+        ? ` ${pictureTag({ name: `project-${i + 1}`, alt: b.name, width: '49%', href: b.url, hashes })}`
         : '';
       lines.push(`  ${p1}${p2}`);
       lines.push(`</p>`);
@@ -1384,7 +1387,7 @@ function buildReadme(config) {
   if (config.links?.length) {
     lines.push(`<p align="center">`);
     const btns = config.links.map((l, idx) =>
-      pictureTag({ name: `link-${idx}`, alt: l.label, width: '23%', href: l.url })
+      pictureTag({ name: `link-${idx}`, alt: l.label, width: '23%', href: l.url, hashes })
     );
     lines.push(`  ${btns.join(' ')}`);
     lines.push(`</p>`);
@@ -1392,7 +1395,7 @@ function buildReadme(config) {
   }
 
   lines.push(`<p align="center">`);
-  lines.push(`  ${pictureTag({ name: 'footer', alt: 'git push origin main — Everything up-to-date' })}`);
+  lines.push(`  ${pictureTag({ name: 'footer', alt: 'git push origin main — Everything up-to-date', hashes })}`);
   lines.push(`</p>`);
   lines.push('');
 
@@ -1432,6 +1435,7 @@ async function main() {
   );
 
   const written = [];
+  const hashes = {};
   for (const mode of ['light', 'dark']) {
     const cards = [
       ['header', await renderHeaderCard(config, mode, avatarGrid, fonts)],
@@ -1460,11 +1464,12 @@ async function main() {
       const filename = `${name}-${mode}.svg`;
       validateSvg(svg, filename);
       await fs.writeFile(path.join(CARDS_DIR, filename), svg, 'utf8');
+      hashes[filename] = shortHash(svg);
       written.push(`${filename} (${(Buffer.byteLength(svg) / 1024).toFixed(1)} KB)`);
     }
   }
 
-  const readme = buildReadme(config);
+  const readme = buildReadme(config, hashes);
   await fs.writeFile(README_PATH, readme, 'utf8');
 
   console.log(
